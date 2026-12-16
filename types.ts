@@ -76,4 +76,14 @@ export interface TaskOccurrence extends DailyProgress {
 
 export type TaskRecords = Record<string, Record<string, TaskOccurrence>>;
 
+export type TaskPeriod = 'yesterday' | 'today' | 'tomorrow' | 'week' | 'month';
+export interface TaskPeriodRange {
+  start: string;
+  end: string;
+}
+export interface TaskPeriodEntry {
+  progress: TaskOccurrence;
+  displayDate: string; // Carried-over date in the selected period; original dueDate is retained.
+}
+
 export type ViewState = 'habits' | 'tasks' | 'statistics' | 'settings' | 'add-habit' | 'habit-detail' | 'add-task' | 'task-detail';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Task, TaskRecords } from '../types';
-import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs, compareTaskTimes, getTaskTimeLabel, is24HourTime, formatTaskTimeInput } from './taskUtils.ts';
+import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs, compareTaskTimes, getTaskTimeLabel, is24HourTime, formatTaskTimeInput, getTaskPeriodRange, getTaskPeriodEntry, getNextTaskOccurrence } from './taskUtils.ts';
 
 const task = (repeat: Task['schedule']['repeat'] = 'none', startDate = '2026-12-16'): Task => ({
   id: 'task-one', name: 'Test task', categoryId: '', icon: 'check', repetition: 'daily',
@@ -127,4 +127,81 @@ test('clock editing keeps the caret beside edits and allows deleting the separat
   assert.equal(formatTaskTimeInput('12:').value, '12');
   assert.equal(formatTaskTimeInput('12:551').value, '12:55');
   assert.equal(is24HourTime(formatTaskTimeInput('2460').value), false);
+});
+
+
+test('period ranges handle calendar weeks, week-start preference and year boundaries', () => {
+  assert.deepEqual(getTaskPeriodRange('yesterday', '2027-01-01'), { start: '2026-12-31', end: '2026-12-31' });
+  assert.deepEqual(getTaskPeriodRange('tomorrow', '2026-12-31'), { start: '2027-01-01', end: '2027-01-01' });
+  assert.deepEqual(getTaskPeriodRange('today', '2026-12-16'), { start: '2026-12-16', end: '2026-12-16' });
+  assert.deepEqual(getTaskPeriodRange('week', '2026-12-16'), { start: '2026-12-14', end: '2026-12-20' });
+  assert.deepEqual(getTaskPeriodRange('week', '2026-12-20', 'sunday'), { start: '2026-12-20', end: '2026-12-26' });
+  assert.deepEqual(getTaskPeriodRange('week', '2027-01-01'), { start: '2026-12-28', end: '2027-01-03' });
+  assert.deepEqual(getTaskPeriodRange('month', '2028-02-16'), { start: '2028-02-01', end: '2028-02-29' });
+});
+
+test('date filters include future one-time tasks only in relevant periods', () => {
+  const t = task('none', '2026-12-18');
+  assert.equal(getTaskPeriodEntry(t, {}, getTaskPeriodRange('today', '2026-12-16'), '2026-12-16'), null);
+  assert.equal(getTaskPeriodEntry(t, {}, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16'), null);
+  assert.equal(getTaskPeriodEntry(t, {}, getTaskPeriodRange('week', '2026-12-16'), '2026-12-16')?.displayDate, '2026-12-18');
+  assert.equal(getTaskPeriodEntry(task('none', '2027-01-01'), {}, getTaskPeriodRange('month', '2026-12-16'), '2026-12-16'), null);
+});
+
+test('one-time task carries indefinitely while retaining its original record and progress', () => {
+  const t = task('none', '2026-11-20');
+  const p = { ...emptyOccurrence(t, '2026-11-20'), stepsCompleted: 2, updatedOn: '2026-11-20' };
+  const r = { [t.id]: { [p.dueDate]: p } };
+  for (const period of ['yesterday', 'today', 'tomorrow', 'week', 'month'] as const) {
+    const range = getTaskPeriodRange(period, '2026-12-16');
+    const entry = getTaskPeriodEntry(t, r, range, '2026-12-16');
+    assert.ok(entry);
+    assert.ok(entry.displayDate >= range.start && entry.displayDate <= range.end);
+    assert.equal(entry.progress, p);
+    assert.equal(entry.progress.dueDate, '2026-11-20');
+  }
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('today', '2027-06-01'), '2027-06-01')?.displayDate, '2027-06-01');
+});
+
+test('completed one-time task stops carrying to tomorrow and retains period history', () => {
+  const t = task('none', '2026-12-01'); const r = complete(t, '2026-12-01', '2026-12-15');
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('today', '2026-12-16'), '2026-12-16'), null);
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16'), null);
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('week', '2026-12-16'), '2026-12-16')?.progress.completedOn, '2026-12-15');
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('yesterday', '2026-12-16'), '2026-12-16')?.progress.completed, true);
+});
+
+test('historical view does not leak a completion or progress entered today', () => {
+  const t = task('daily', '2026-12-01'); const r = complete(t, '2026-12-01', '2026-12-16');
+  const entry = getTaskPeriodEntry(t, r, getTaskPeriodRange('yesterday', '2026-12-16'), '2026-12-16');
+  assert.equal(entry?.progress.completed, false);
+  assert.equal(entry?.progress.completions, 0);
+  r[t.id]['2026-12-01'] = { ...emptyOccurrence(t, '2026-12-01'), stepsCompleted: 3, updatedOn: '2026-12-16' };
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('yesterday', '2026-12-16'), '2026-12-16')?.progress.stepsCompleted, 0);
+});
+
+test('recurring task has one representative in month and another upcoming occurrence tomorrow', () => {
+  const t = task('daily'); const r = complete(t, '2026-12-16', '2026-12-16');
+  const monthEntry = getTaskPeriodEntry(t, r, getTaskPeriodRange('month', '2026-12-16'), '2026-12-16');
+  assert.equal(monthEntry?.progress.completed, true);
+  const tomorrow = getTaskPeriodEntry(t, r, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16');
+  assert.equal(tomorrow?.progress.dueDate, '2026-12-17');
+  assert.equal(tomorrow?.progress.completed, false);
+});
+
+test('custom and monthly schedules are projected into the selected period', () => {
+  const custom = task('custom', '2026-12-17'); // Friday is next eligible date.
+  assert.equal(getTaskPeriodEntry(custom, {}, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16'), null);
+  assert.equal(getTaskPeriodEntry(custom, {}, getTaskPeriodRange('week', '2026-12-16'), '2026-12-16')?.progress.dueDate, '2026-12-18');
+  const monthly = task('monthly', '2027-01-31'); const r = complete(monthly, '2027-01-31', '2027-01-31');
+  assert.equal(getTaskPeriodEntry(monthly, r, getTaskPeriodRange('month', '2027-02-16'), '2027-02-16')?.progress.dueDate, '2027-02-28');
+});
+
+test('early completion consumes the selected future occurrence, not today’s record', () => {
+  const t = task('daily'); const r = complete(t, '2026-12-16', '2026-12-16');
+  r[t.id]['2026-12-17'] = { ...emptyOccurrence(t, '2026-12-17'), completed: true, completions: 1, completedOn: '2026-12-16' };
+  assert.equal(getNextTaskOccurrence(t, r, '2026-12-16')?.dueDate, '2026-12-18');
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16')?.progress.dueDate, '2026-12-17');
+  assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16')?.progress.completed, true);
+  assert.equal(r[t.id]['2026-12-16'].completions, 1);
 });

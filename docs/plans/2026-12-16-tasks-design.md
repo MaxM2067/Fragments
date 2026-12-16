@@ -18,3 +18,7 @@ Implementation sequence:
 ## Requested refinement: exact local time and compact filters
 
 User requested optional 24-hour exact times and start/end ranges beside the date, shown beneath task names. Preserve day-period assignments. Store wall-clock HH:mm without timezone conversions; sort time groups by start time with untimed tasks last and stable ties. End before start denotes the following day. Keep date recurrence behavior. Compact both task and habit category filters; icon-only grouping control retains accessible labels. Verify clock validation, labels, stable sorting, unchanged recurrence, types and build.
+
+## Requested refinement: period views and carry
+
+Add a persistent header period selector: Yesterday, Today, Tomorrow, This week, This month. Compute calendar boundaries from timezone-aware today and the week-start setting. Show one representative task card per period, preserving current-day completion before projecting future repeats. Carry incomplete one-time tasks indefinitely without rewriting their original due date or losing partial progress. Show Yesterday as read-only historical data and label completed groups by period. Bind actions to the displayed occurrence; early completion must not replay the same future repeat. Replace unfiltered Scheduled with period filtering. Validate date/year/leap boundaries, custom/monthly repeats, carry, completed history, early completion, no duplicate cards and interactive period selection.

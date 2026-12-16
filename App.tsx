@@ -564,7 +564,7 @@ const App: React.FC = () => {
         );
       case 'tasks':
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <Tasks
-          tasks={taskState.tasks} records={taskState.records} categories={taskCategories} today={today}
+          tasks={taskState.tasks} records={taskState.records} categories={taskCategories} today={today} weekStart={userWeekStart}
           onIncrement={taskState.increment} onDecrement={taskState.decrement} onToggleTimer={taskState.toggleTimer}
           onViewDetail={id => { setViewingTaskId(id); setView('task-detail'); }} />;
       case 'add-task':

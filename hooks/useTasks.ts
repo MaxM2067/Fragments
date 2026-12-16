@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Task, TaskOccurrence, TaskRecords } from '../types';
-import { getTaskOccurrence, changeTaskProgress, taskProgressAtTime } from '../utils/taskUtils';
+import { getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime } from '../utils/taskUtils';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 import { TIMER_MAX_DURATION_SECONDS } from '../constants';
 
@@ -50,16 +50,22 @@ export const useTasks = (today: string) => {
     return () => { clearInterval(interval); window.removeEventListener('focus', sync); };
   }, [loaded, tasks, today, hasRunningTimer]);
 
-  const mutate = (id: string, change: (task: Task, p: TaskOccurrence) => TaskOccurrence) => {
+  const mutate = (id: string, dueDate: string | undefined, change: (task: Task, p: TaskOccurrence) => TaskOccurrence) => {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
     setRecords((prev: TaskRecords) => {
-      const p = getTaskOccurrence(task, prev, today);
+      const p = dueDate ? prev[id]?.[dueDate] || emptyOccurrence(task, dueDate) : getTaskOccurrence(task, prev, today);
       if (!p) return prev;
       const updated = change(task, p);
       updated.updatedOn = today;
       updated.completedOn = updated.completed ? p.completedOn || today : undefined;
-      return { ...prev, [id]: { ...prev[id], [p.dueDate]: updated } };
+      const entries = { ...prev[id], [p.dueDate]: updated };
+      if (updated.timerStartedAt) {
+        for (const [date, other] of Object.entries(entries)) {
+          if (date !== p.dueDate && other.timerStartedAt) entries[date] = { ...other, timerStartedAt: undefined };
+        }
+      }
+      return { ...prev, [id]: entries };
     });
   };
   return {
@@ -76,9 +82,9 @@ export const useTasks = (today: string) => {
       setTasks((prev: Task[]) => prev.filter(t => t.id !== id));
       setRecords((prev: TaskRecords) => { const next = { ...prev }; delete next[id]; return next; });
     },
-    increment: (id: string) => mutate(id, (task, p) => ({ ...changeTaskProgress(task, p, 1), timerStartedAt: undefined })),
-    decrement: (id: string) => mutate(id, (task, p) => ({ ...changeTaskProgress(task, p, -1), timerStartedAt: undefined })),
-    toggleTimer: (id: string) => mutate(id, (task, p) => p.timerStartedAt
+    increment: (id: string, dueDate?: string) => mutate(id, dueDate, (task, p) => ({ ...changeTaskProgress(task, p, 1), timerStartedAt: undefined })),
+    decrement: (id: string, dueDate?: string) => mutate(id, dueDate, (task, p) => ({ ...changeTaskProgress(task, p, -1), timerStartedAt: undefined })),
+    toggleTimer: (id: string, dueDate?: string) => mutate(id, dueDate, (task, p) => p.timerStartedAt
       ? { ...taskProgressAtTime(task, p, Math.min(Math.floor((Date.now() - p.timerStartedAt) / 1000), TIMER_MAX_DURATION_SECONDS)), timerStartedAt: undefined }
       : { ...p, timerStartedAt: Date.now() - p.elapsedTime * 1000 }),
   };

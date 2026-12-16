@@ -1,4 +1,4 @@
-import type { DailyLog, Task, TaskOccurrence, TaskRecords, TaskSchedule } from '../types';
+import type { DailyLog, Task, TaskOccurrence, TaskRecords, TaskSchedule, TaskPeriod, TaskPeriodRange, TaskPeriodEntry } from '../types';
 
 export const is24HourTime = (value: string | undefined): value is string =>
   typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -69,17 +69,57 @@ export const emptyOccurrence = (task: Task, dueDate: string): TaskOccurrence => 
   elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0,
 });
 
+const completedTaskOccurrences = (task: Task, records: TaskRecords, asOf: string) =>
+  Object.values(records[task.id] || {}).filter(p => p.completed && p.completedOn && p.completedOn <= asOf)
+    .sort((a, b) => b.completedOn!.localeCompare(a.completedOn!) || b.dueDate.localeCompare(a.dueDate));
+
+/** Pending occurrence, including future dates. Late/early completion consumes that occurrence once. */
+export const getNextTaskOccurrence = (task: Task, records: TaskRecords, asOf: string): TaskOccurrence | null => {
+  const latest = completedTaskOccurrences(task, records, asOf)[0];
+  if (latest && task.schedule.repeat === 'none') return null;
+  const consumedThrough = latest && (latest.dueDate > latest.completedOn! ? latest.dueDate : latest.completedOn!);
+  const next = nextTaskDate(task, consumedThrough ? addCalendarDays(consumedThrough, 1) : task.schedule.startDate);
+  if (!next) return null;
+  const saved = records[task.id]?.[next];
+  // Historical views must not show progress or completion recorded after their date.
+  if (!saved || (saved.completedOn && saved.completedOn > asOf) || (saved.updatedOn && saved.updatedOn > asOf)) return emptyOccurrence(task, next);
+  return saved;
+};
+
 /** One visible occurrence per task. A late completion consumes the missed backlog. */
 export const getTaskOccurrence = (task: Task, records: TaskRecords, today: string): TaskOccurrence | null => {
-  const entries = Object.values(records[task.id] || {});
-  const completed = entries.filter(p => p.completed && p.completedOn && p.completedOn <= today)
-    .sort((a, b) => b.completedOn!.localeCompare(a.completedOn!) || b.dueDate.localeCompare(a.dueDate));
-  const latest = completed[0];
+  const latest = completedTaskOccurrences(task, records, today)[0];
   if (latest?.completedOn === today) return latest;
-  if (latest && task.schedule.repeat === 'none') return null;
-  const next = nextTaskDate(task, latest ? addCalendarDays(latest.completedOn!, 1) : task.schedule.startDate);
-  if (!next || next > today) return null;
-  return records[task.id]?.[next] || emptyOccurrence(task, next);
+  const next = getNextTaskOccurrence(task, records, today);
+  return next && next.dueDate <= today ? next : null;
+};
+
+export const getTaskPeriodRange = (period: TaskPeriod, today: string, weekStart: 'monday' | 'sunday' = 'monday'): TaskPeriodRange => {
+  if (period === 'week') {
+    const offset = (weekdayOf(today) - (weekStart === 'monday' ? 1 : 0) + 7) % 7;
+    const start = addCalendarDays(today, -offset);
+    return { start, end: addCalendarDays(start, 6) };
+  }
+  if (period === 'month') {
+    const date = calendarDate(today);
+    return { start: `${today.slice(0, 7)}-01`, end: dateKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))) };
+  }
+  const date = addCalendarDays(today, period === 'yesterday' ? -1 : period === 'tomorrow' ? 1 : 0);
+  return { start: date, end: date };
+};
+
+/** A single representative per task: today/current progress, upcoming date, or period history. */
+export const getTaskPeriodEntry = (task: Task, records: TaskRecords, range: TaskPeriodRange, today: string): TaskPeriodEntry | null => {
+  const referenceDate = today < range.start ? range.start : today > range.end ? range.end : today;
+  const current = getTaskOccurrence(task, records, referenceDate);
+  if (current) return { progress: current, displayDate: current.completedOn || referenceDate };
+  const upcoming = getNextTaskOccurrence(task, records, referenceDate);
+  if (upcoming && upcoming.dueDate <= range.end) return { progress: upcoming, displayDate: upcoming.dueDate < range.start ? range.start : upcoming.dueDate };
+  const completed = completedTaskOccurrences(task, records, today).find(p =>
+    (p.completedOn! >= range.start && p.completedOn! <= range.end) ||
+    (p.completedOn! < p.dueDate && p.dueDate >= range.start && p.dueDate <= range.end)
+  );
+  return completed ? { progress: completed, displayDate: completed.dueDate >= range.start && completed.dueDate <= range.end ? completed.dueDate : completed.completedOn! } : null;
 };
 
 export const taskProgressAtTime = (task: Task, progress: TaskOccurrence, elapsedTime: number): TaskOccurrence => {

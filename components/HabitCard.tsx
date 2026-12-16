@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
 
 interface Props {
+  readOnly?: boolean;
   allowSkip?: boolean;
   subtitle?: string;
   habit: Habit;
@@ -109,6 +110,7 @@ const CircularProgress: React.FC<{
 };
 
 const HabitCard: React.FC<Props> = ({
+  readOnly = false,
   allowSkip = true,
   subtitle,
   habit,
@@ -332,7 +334,7 @@ const HabitCard: React.FC<Props> = ({
             >
               {habit.name}
             </div>
-            {subtitle && <div className="mt-0.5 text-[11px] leading-tight tabular-nums text-slate-500">{subtitle}</div>}
+            {subtitle && <div className="mt-0.5 text-[10px] leading-tight tabular-nums text-slate-500">{subtitle}</div>}
             {isDayCounter && habit.dayCounterGoalDays && !isDayCounterGoalReached ? (
               <div className="flex items-center gap-2 mt-0.5 overflow-hidden text-[11px] font-black tabular-nums text-slate-400 shrink-0">
                 Goal: {habit.dayCounterGoalDays} days
@@ -363,6 +365,7 @@ const HabitCard: React.FC<Props> = ({
           <div className="flex items-center gap-1 shrink-0 justify-end" onClick={(e) => e.stopPropagation()}>
             {hasTimer && !isDayCounter && (
                     <button
+                      disabled={readOnly}
                       aria-label={`${isRunning ? "Pause" : "Start"} ${habit.name}`}
                       onClick={(e) => { e.stopPropagation(); onToggleTimer(habit.id); }}
                       className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 border transition-all ${isRunning
@@ -384,6 +387,7 @@ const HabitCard: React.FC<Props> = ({
 
                   {showMinus && displayCount > 0 && (
                     <button
+                      disabled={readOnly}
                       aria-label={`Undo ${habit.name}`}
                       onClick={(e) => { e.stopPropagation(); onDecrementCompletion(habit.id); setMinusTimerKey(prev => prev + 1); }}
                       className="w-11 h-11 bg-slate-200/60 text-slate-500 rounded-block flex items-center justify-center active:scale-90 shrink-0 mr-0 border border-slate-300/30"
@@ -395,6 +399,7 @@ const HabitCard: React.FC<Props> = ({
 
                 <div className="relative">
                   <button
+                    disabled={readOnly}
                     aria-label={`Complete ${habit.name}`}
                     onClick={handleIncrement}
                     className={`w-11 h-11 rounded-block flex items-center justify-center transition-colors duration-100 active:scale-95 relative z-10 border ${isActuallyCompleted
