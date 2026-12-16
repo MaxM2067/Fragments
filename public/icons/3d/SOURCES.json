@@ -7,181 +7,421 @@
       "id": "3d-rocket",
       "name": "Rocket",
       "src": "/icons/3d/rocket.png",
-      "sourcePath": "assets/Rocket/3D/rocket_3d.png"
+      "sourcePath": "assets/Rocket/3D/rocket_3d.png",
+      "category": "Tech & transport"
     },
     {
       "id": "3d-target",
       "name": "Bullseye",
       "src": "/icons/3d/target.png",
-      "sourcePath": "assets/Bullseye/3D/bullseye_3d.png"
+      "sourcePath": "assets/Bullseye/3D/bullseye_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-gem",
       "name": "Gem stone",
       "src": "/icons/3d/gem.png",
-      "sourcePath": "assets/Gem stone/3D/gem_stone_3d.png"
+      "sourcePath": "assets/Gem stone/3D/gem_stone_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-brain",
       "name": "Brain",
       "src": "/icons/3d/brain.png",
-      "sourcePath": "assets/Brain/3D/brain_3d.png"
+      "sourcePath": "assets/Brain/3D/brain_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-books",
       "name": "Books",
       "src": "/icons/3d/books.png",
-      "sourcePath": "assets/Books/3D/books_3d.png"
+      "sourcePath": "assets/Books/3D/books_3d.png",
+      "category": "Interests & creativity"
     },
     {
       "id": "3d-biceps",
       "name": "Flexed biceps",
       "src": "/icons/3d/biceps.png",
-      "sourcePath": "assets/Flexed biceps/Default/3D/flexed_biceps_3d_default.png"
+      "sourcePath": "assets/Flexed biceps/Default/3D/flexed_biceps_3d_default.png",
+      "category": "Sport & activity"
     },
     {
       "id": "3d-coffee",
       "name": "Hot beverage",
       "src": "/icons/3d/coffee.png",
-      "sourcePath": "assets/Hot beverage/3D/hot_beverage_3d.png"
+      "sourcePath": "assets/Hot beverage/3D/hot_beverage_3d.png",
+      "category": "Food & drinks"
     },
     {
       "id": "3d-fire",
       "name": "Fire",
       "src": "/icons/3d/fire.png",
-      "sourcePath": "assets/Fire/3D/fire_3d.png"
+      "sourcePath": "assets/Fire/3D/fire_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-star",
       "name": "Star",
       "src": "/icons/3d/star.png",
-      "sourcePath": "assets/Star/3D/star_3d.png"
+      "sourcePath": "assets/Star/3D/star_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-alarm",
       "name": "Alarm clock",
       "src": "/icons/3d/alarm.png",
-      "sourcePath": "assets/Alarm clock/3D/alarm_clock_3d.png"
+      "sourcePath": "assets/Alarm clock/3D/alarm_clock_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-money",
       "name": "Money bag",
       "src": "/icons/3d/money.png",
-      "sourcePath": "assets/Money bag/3D/money_bag_3d.png"
+      "sourcePath": "assets/Money bag/3D/money_bag_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-laptop",
       "name": "Laptop",
       "src": "/icons/3d/laptop.png",
-      "sourcePath": "assets/Laptop/3D/laptop_3d.png"
+      "sourcePath": "assets/Laptop/3D/laptop_3d.png",
+      "category": "Tech & transport"
     },
     {
       "id": "3d-party",
       "name": "Party popper",
       "src": "/icons/3d/party.png",
-      "sourcePath": "assets/Party popper/3D/party_popper_3d.png"
+      "sourcePath": "assets/Party popper/3D/party_popper_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-palette",
       "name": "Artist palette",
       "src": "/icons/3d/palette.png",
-      "sourcePath": "assets/Artist palette/3D/artist_palette_3d.png"
+      "sourcePath": "assets/Artist palette/3D/artist_palette_3d.png",
+      "category": "Interests & creativity"
     },
     {
       "id": "3d-seedling",
       "name": "Seedling",
       "src": "/icons/3d/seedling.png",
-      "sourcePath": "assets/Seedling/3D/seedling_3d.png"
+      "sourcePath": "assets/Seedling/3D/seedling_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-sun",
       "name": "Sun",
       "src": "/icons/3d/sun.png",
-      "sourcePath": "assets/Sun/3D/sun_3d.png"
+      "sourcePath": "assets/Sun/3D/sun_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-heart",
       "name": "Red heart",
       "src": "/icons/3d/heart.png",
-      "sourcePath": "assets/Red heart/3D/red_heart_3d.png"
+      "sourcePath": "assets/Red heart/3D/red_heart_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-headphones",
       "name": "Headphone",
       "src": "/icons/3d/headphones.png",
-      "sourcePath": "assets/Headphone/3D/headphone_3d.png"
+      "sourcePath": "assets/Headphone/3D/headphone_3d.png",
+      "category": "Interests & creativity"
     },
     {
       "id": "3d-bicycle",
       "name": "Bicycle",
       "src": "/icons/3d/bicycle.png",
-      "sourcePath": "assets/Bicycle/3D/bicycle_3d.png"
+      "sourcePath": "assets/Bicycle/3D/bicycle_3d.png",
+      "category": "Sport & activity"
     },
     {
       "id": "3d-airplane",
       "name": "Airplane",
       "src": "/icons/3d/airplane.png",
-      "sourcePath": "assets/Airplane/3D/airplane_3d.png"
+      "sourcePath": "assets/Airplane/3D/airplane_3d.png",
+      "category": "Tech & transport"
     },
     {
       "id": "3d-pizza",
       "name": "Pizza",
       "src": "/icons/3d/pizza.png",
-      "sourcePath": "assets/Pizza/3D/pizza_3d.png"
+      "sourcePath": "assets/Pizza/3D/pizza_3d.png",
+      "category": "Food & drinks"
     },
     {
       "id": "3d-check",
       "name": "Check mark button",
       "src": "/icons/3d/check.png",
-      "sourcePath": "assets/Check mark button/3D/check_mark_button_3d.png"
+      "sourcePath": "assets/Check mark button/3D/check_mark_button_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-sparkles",
       "name": "Sparkles",
       "src": "/icons/3d/sparkles.png",
-      "sourcePath": "assets/Sparkles/3D/sparkles_3d.png"
+      "sourcePath": "assets/Sparkles/3D/sparkles_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-trophy",
       "name": "Trophy",
       "src": "/icons/3d/trophy.png",
-      "sourcePath": "assets/Trophy/3D/trophy_3d.png"
+      "sourcePath": "assets/Trophy/3D/trophy_3d.png",
+      "category": "Sport & activity"
     },
     {
       "id": "3d-backpack",
       "name": "Backpack",
       "src": "/icons/3d/backpack.png",
-      "sourcePath": "assets/Backpack/3D/backpack_3d.png"
+      "sourcePath": "assets/Backpack/3D/backpack_3d.png",
+      "category": "Interests & creativity"
     },
     {
       "id": "3d-calendar",
       "name": "Calendar",
       "src": "/icons/3d/calendar.png",
-      "sourcePath": "assets/Calendar/3D/calendar_3d.png"
+      "sourcePath": "assets/Calendar/3D/calendar_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-camera",
       "name": "Camera",
       "src": "/icons/3d/camera.png",
-      "sourcePath": "assets/Camera/3D/camera_3d.png"
+      "sourcePath": "assets/Camera/3D/camera_3d.png",
+      "category": "Interests & creativity"
     },
     {
       "id": "3d-moon",
       "name": "Crescent moon",
       "src": "/icons/3d/moon.png",
-      "sourcePath": "assets/Crescent moon/3D/crescent_moon_3d.png"
+      "sourcePath": "assets/Crescent moon/3D/crescent_moon_3d.png",
+      "category": "Everyday"
     },
     {
       "id": "3d-gamepad",
       "name": "Video game",
       "src": "/icons/3d/gamepad.png",
-      "sourcePath": "assets/Video game/3D/video_game_3d.png"
+      "sourcePath": "assets/Video game/3D/video_game_3d.png",
+      "category": "Interests & creativity"
     },
     {
       "id": "3d-lightbulb",
       "name": "Light bulb",
       "src": "/icons/3d/lightbulb.png",
-      "sourcePath": "assets/Light bulb/3D/light_bulb_3d.png"
+      "sourcePath": "assets/Light bulb/3D/light_bulb_3d.png",
+      "category": "Tech & transport"
+    },
+    {
+      "id": "3d-running",
+      "name": "Running",
+      "src": "/icons/3d/running.png",
+      "sourcePath": "assets/Person running/Default/3D/person_running_3d_default.png",
+      "category": "Sport & activity"
+    },
+    {
+      "id": "3d-swimming",
+      "name": "Swimming",
+      "src": "/icons/3d/swimming.png",
+      "sourcePath": "assets/Person swimming/Default/3D/person_swimming_3d_default.png",
+      "category": "Sport & activity"
+    },
+    {
+      "id": "3d-boxing",
+      "name": "Boxing",
+      "src": "/icons/3d/boxing.png",
+      "sourcePath": "assets/Boxing glove/3D/boxing_glove_3d.png",
+      "category": "Sport & activity"
+    },
+    {
+      "id": "3d-dancing",
+      "name": "Dancing",
+      "src": "/icons/3d/dancing.png",
+      "sourcePath": "assets/Woman dancing/Default/3D/woman_dancing_3d_default.png",
+      "category": "Sport & activity"
+    },
+    {
+      "id": "3d-basketball",
+      "name": "Basketball",
+      "src": "/icons/3d/basketball.png",
+      "sourcePath": "assets/Basketball/3D/basketball_3d.png",
+      "category": "Sport & activity"
+    },
+    {
+      "id": "3d-football",
+      "name": "Football",
+      "src": "/icons/3d/football.png",
+      "sourcePath": "assets/Soccer ball/3D/soccer_ball_3d.png",
+      "category": "Sport & activity"
+    },
+    {
+      "id": "3d-open-book",
+      "name": "Open book",
+      "src": "/icons/3d/open-book.png",
+      "sourcePath": "assets/Open book/3D/open_book_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-notebook",
+      "name": "Notebook",
+      "src": "/icons/3d/notebook.png",
+      "sourcePath": "assets/Notebook with decorative cover/3D/notebook_with_decorative_cover_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-pen",
+      "name": "Fountain pen",
+      "src": "/icons/3d/pen.png",
+      "sourcePath": "assets/Fountain pen/3D/fountain_pen_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-pencil",
+      "name": "Pencil",
+      "src": "/icons/3d/pencil.png",
+      "sourcePath": "assets/Pencil/3D/pencil_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-paintbrush",
+      "name": "Paintbrush",
+      "src": "/icons/3d/paintbrush.png",
+      "sourcePath": "assets/Paintbrush/3D/paintbrush_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-crayon",
+      "name": "Crayon",
+      "src": "/icons/3d/crayon.png",
+      "sourcePath": "assets/Crayon/3D/crayon_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-guitar",
+      "name": "Guitar",
+      "src": "/icons/3d/guitar.png",
+      "sourcePath": "assets/Guitar/3D/guitar_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-puzzle",
+      "name": "Puzzle",
+      "src": "/icons/3d/puzzle.png",
+      "sourcePath": "assets/Puzzle piece/3D/puzzle_piece_3d.png",
+      "category": "Interests & creativity"
+    },
+    {
+      "id": "3d-robot",
+      "name": "AI robot",
+      "src": "/icons/3d/robot.png",
+      "sourcePath": "assets/Robot/3D/robot_3d.png",
+      "category": "Tech & transport"
+    },
+    {
+      "id": "3d-train",
+      "name": "Train",
+      "src": "/icons/3d/train.png",
+      "sourcePath": "assets/Train/3D/train_3d.png",
+      "category": "Tech & transport"
+    },
+    {
+      "id": "3d-car",
+      "name": "Car",
+      "src": "/icons/3d/car.png",
+      "sourcePath": "assets/Automobile/3D/automobile_3d.png",
+      "category": "Tech & transport"
+    },
+    {
+      "id": "3d-satellite",
+      "name": "Satellite",
+      "src": "/icons/3d/satellite.png",
+      "sourcePath": "assets/Satellite/3D/satellite_3d.png",
+      "category": "Tech & transport"
+    },
+    {
+      "id": "3d-croissant",
+      "name": "Croissant",
+      "src": "/icons/3d/croissant.png",
+      "sourcePath": "assets/Croissant/3D/croissant_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-doughnut",
+      "name": "Doughnut",
+      "src": "/icons/3d/doughnut.png",
+      "sourcePath": "assets/Doughnut/3D/doughnut_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-burger",
+      "name": "Burger",
+      "src": "/icons/3d/burger.png",
+      "sourcePath": "assets/Hamburger/3D/hamburger_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-tea",
+      "name": "Teacup",
+      "src": "/icons/3d/tea.png",
+      "sourcePath": "assets/Teacup without handle/3D/teacup_without_handle_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-cake",
+      "name": "Cake",
+      "src": "/icons/3d/cake.png",
+      "sourcePath": "assets/Shortcake/3D/shortcake_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-avocado",
+      "name": "Avocado",
+      "src": "/icons/3d/avocado.png",
+      "sourcePath": "assets/Avocado/3D/avocado_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-bubble-tea",
+      "name": "Bubble tea",
+      "src": "/icons/3d/bubble-tea.png",
+      "sourcePath": "assets/Bubble tea/3D/bubble_tea_3d.png",
+      "category": "Food & drinks"
+    },
+    {
+      "id": "3d-hammer",
+      "name": "Hammer",
+      "src": "/icons/3d/hammer.png",
+      "sourcePath": "assets/Hammer/3D/hammer_3d.png",
+      "category": "Tools & crafts"
+    },
+    {
+      "id": "3d-screwdriver",
+      "name": "Screwdriver",
+      "src": "/icons/3d/screwdriver.png",
+      "sourcePath": "assets/Screwdriver/3D/screwdriver_3d.png",
+      "category": "Tools & crafts"
+    },
+    {
+      "id": "3d-yarn",
+      "name": "Yarn",
+      "src": "/icons/3d/yarn.png",
+      "sourcePath": "assets/Yarn/3D/yarn_3d.png",
+      "category": "Tools & crafts"
+    },
+    {
+      "id": "3d-thread",
+      "name": "Thread",
+      "src": "/icons/3d/thread.png",
+      "sourcePath": "assets/Thread/3D/thread_3d.png",
+      "category": "Tools & crafts"
+    },
+    {
+      "id": "3d-needle",
+      "name": "Sewing needle",
+      "src": "/icons/3d/needle.png",
+      "sourcePath": "assets/Sewing needle/3D/sewing_needle_3d.png",
+      "category": "Tools & crafts"
     }
   ]
 }

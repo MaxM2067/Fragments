@@ -30,3 +30,11 @@ Add All as an unbounded period with one representative per stored task, includin
 ## Requested refinement: shared icon collections
 
 Enable icon selection in task creation/editing using the same interaction as habit settings. Extract a shared collapsible picker and provide Outline / 3D collection switches. Bundle 30 static Microsoft Fluent Emoji 3D assets and their MIT attribution locally. Use stable 3d-prefixed IDs and the shared icon resolver for all previews, lists and detail headers. Preserve chosen task icons on save; retain legacy outline IDs and task default. Verify both forms, reopen/edit state, asset validity, unique IDs, save behavior, types and build.
+
+## Requested refinement: Flags
+
+Add a third Flags collection with 30 country/region flags including all 13 requested flags. Bundle MIT-licensed flag-icons 4:3 SVGs and attribution locally. Stable flag-prefixed IDs resolve through the shared icon renderer; flags use transparent containers like 3D icons. Reopen the selected flag’s collection automatically. Verify requested coverage, unique IDs, local assets, task/habit save and reopen, build and existing tests.
+
+## Requested refinement: 30 more 3D icons and themed browsing
+
+Expand the local Fluent Emoji collection from 30 to 60 with the requested activities, creativity, tech/transport, food and craft subjects. Categorize old and new 3D icons and add theme filters plus labeled sections within the existing picker. Preserve IDs, transparent containers, local loading, task/habit save behavior and flags/outline collections. Reopen on the selected icon’s theme. Verify asset dimensions/alpha type, unique IDs, category coverage, selection/save/reopen, types/build and existing task tests.

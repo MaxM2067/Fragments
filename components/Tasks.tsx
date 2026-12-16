@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, LayoutGrid, ListTodo } from 'lucide-react';
-import type { Category, Task, TaskRecords, TaskPeriod, TaskPeriodEntry } from '../types';
+import { ChevronDown, ChevronUp, Clock, LayoutGrid, ListTodo, RotateCw } from 'lucide-react';
+import type { Category, Task, TaskRecords, TaskPeriod, TaskPeriodEntry, TaskSchedule } from '../types';
 import HabitCard from './HabitCard';
-import { getTaskPeriodRange, getTaskPeriodEntry, compareTaskTimes, compareTaskDates, getTaskTimeLabel } from '../utils/taskUtils';
+import { getTaskPeriodRange, getTaskPeriodEntry, compareTaskTimes, compareTaskDates, getTaskTimeLabel, weekdayOf } from '../utils/taskUtils';
 import { formatDateStringForDisplay } from '../utils/dateUtils';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 
@@ -16,6 +16,20 @@ const PERIODS: { value: TaskPeriod; label: string; doneLabel: string }[] = [
 ];
 type Preferences = { sortBy: 'time' | 'category'; filter: string; collapsed: string[]; period: TaskPeriod };
 const dateLabel = (date: string) => formatDateStringForDisplay(date, 'en-US', { month: 'short', day: 'numeric' });
+const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const repeatLabel = (schedule: TaskSchedule, weekStart: 'monday' | 'sunday'): string | undefined => {
+  switch (schedule.repeat) {
+    case 'none': return undefined;
+    case 'daily': return 'Every day';
+    case 'weekly': return `Every ${weekdayNames[weekdayOf(schedule.startDate)]}`;
+    case 'monthly': return `Monthly · day ${Number(schedule.startDate.slice(-2))}`;
+    case 'custom': {
+      const days = weekStart === 'monday' ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
+      const selected = days.filter(day => schedule.weekdays.includes(day));
+      return selected.length === 7 ? 'Every day' : selected.map(day => weekdayNames[day]).join(' ');
+    }
+  }
+};
 
 export default function Tasks({ tasks, records, categories, today, weekStart, onIncrement, onDecrement, onToggleTimer, onViewDetail }: {
   tasks: Task[]; records: TaskRecords; categories: Category[]; today: string; weekStart: 'monday' | 'sunday';
@@ -121,16 +135,18 @@ export default function Tasks({ tasks, records, categories, today, weekStart, on
         {collapsed ? <button type="button" onClick={() => toggle(group.id)} aria-label={`Expand ${group.title}`} className="surface-panel w-full text-left text-xs text-slate-500 active:scale-95">{group.tasks[0].name}{group.tasks.length > 1 ? `, +${group.tasks.length - 1} more` : ''}</button>
           : <div className="grid gap-2">{group.tasks.map(task => {
             const { progress: p } = entries[task.id];
+            const recurrence = repeatLabel(task.schedule, weekStart);
             const dueLabel = task.schedule.startDate && p.dueDate
               ? formatDateStringForDisplay(p.dueDate, 'en-US', { weekday: 'short', month: 'short', day: 'numeric' })
               : undefined;
-            const subtitle = dueLabel ? [dueLabel, getTaskTimeLabel(task.schedule)].filter(Boolean).join(' · ') : undefined;
+            const scheduleLabel = recurrence || dueLabel;
+            const subtitleText = scheduleLabel ? [scheduleLabel, getTaskTimeLabel(task.schedule)].filter(Boolean).join(' · ') : undefined;
+            const subtitle = subtitleText && (recurrence
+              ? <span className="flex items-start gap-1"><RotateCw size={10} className="mt-px shrink-0" role="img" aria-label="Repeating task" /><span>{subtitleText}</span></span>
+              : subtitleText);
             return <div key={`${task.id}:${p.dueDate}`}>
               <HabitCard allowSkip={false} readOnly={readOnly} subtitle={subtitle} habit={task} category={categories.find(c => c.id === task.categoryId)} progress={p} isRunning={!readOnly && !!p.timerStartedAt}
                 onUpdate={() => {}} onToggleTimer={() => onToggleTimer(task.id, p.dueDate)} onIncrementCompletion={() => onIncrement(task.id, p.dueDate)} onDecrementCompletion={() => onDecrement(task.id, p.dueDate)} onSkip={() => {}} isSwiped={false} onSwipe={() => {}} onViewDetail={onViewDetail} />
-              {p.completed && !readOnly && <div className="flex justify-end px-2 pt-1 text-slate-500">
-                <button type="button" onClick={() => onDecrement(task.id, p.dueDate)} aria-label={`Undo completion of ${task.name}`} className="min-h-11 px-2 text-xs active:scale-95">Undo</button>
-              </div>}
             </div>;
           })}</div>}
       </div>;

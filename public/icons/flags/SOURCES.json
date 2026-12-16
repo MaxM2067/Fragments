@@ -1,0 +1,187 @@
+{
+  "repository": "https://github.com/lipis/flag-icons",
+  "commit": "0d7e1dc47b147f33201fcc745cf741c55d9973ac",
+  "license": "MIT",
+  "assets": [
+    {
+      "id": "flag-jp",
+      "name": "Japan",
+      "src": "/icons/flags/jp.svg",
+      "sourcePath": "flags/4x3/jp.svg"
+    },
+    {
+      "id": "flag-us",
+      "name": "United States",
+      "src": "/icons/flags/us.svg",
+      "sourcePath": "flags/4x3/us.svg"
+    },
+    {
+      "id": "flag-gb",
+      "name": "United Kingdom",
+      "src": "/icons/flags/gb.svg",
+      "sourcePath": "flags/4x3/gb.svg"
+    },
+    {
+      "id": "flag-it",
+      "name": "Italy",
+      "src": "/icons/flags/it.svg",
+      "sourcePath": "flags/4x3/it.svg"
+    },
+    {
+      "id": "flag-ph",
+      "name": "Philippines",
+      "src": "/icons/flags/ph.svg",
+      "sourcePath": "flags/4x3/ph.svg"
+    },
+    {
+      "id": "flag-hk",
+      "name": "Hong Kong",
+      "src": "/icons/flags/hk.svg",
+      "sourcePath": "flags/4x3/hk.svg"
+    },
+    {
+      "id": "flag-sg",
+      "name": "Singapore",
+      "src": "/icons/flags/sg.svg",
+      "sourcePath": "flags/4x3/sg.svg"
+    },
+    {
+      "id": "flag-vn",
+      "name": "Vietnam",
+      "src": "/icons/flags/vn.svg",
+      "sourcePath": "flags/4x3/vn.svg"
+    },
+    {
+      "id": "flag-es",
+      "name": "Spain",
+      "src": "/icons/flags/es.svg",
+      "sourcePath": "flags/4x3/es.svg"
+    },
+    {
+      "id": "flag-uy",
+      "name": "Uruguay",
+      "src": "/icons/flags/uy.svg",
+      "sourcePath": "flags/4x3/uy.svg"
+    },
+    {
+      "id": "flag-br",
+      "name": "Brazil",
+      "src": "/icons/flags/br.svg",
+      "sourcePath": "flags/4x3/br.svg"
+    },
+    {
+      "id": "flag-ar",
+      "name": "Argentina",
+      "src": "/icons/flags/ar.svg",
+      "sourcePath": "flags/4x3/ar.svg"
+    },
+    {
+      "id": "flag-il",
+      "name": "Israel",
+      "src": "/icons/flags/il.svg",
+      "sourcePath": "flags/4x3/il.svg"
+    },
+    {
+      "id": "flag-ru",
+      "name": "Russia",
+      "src": "/icons/flags/ru.svg",
+      "sourcePath": "flags/4x3/ru.svg"
+    },
+    {
+      "id": "flag-fr",
+      "name": "France",
+      "src": "/icons/flags/fr.svg",
+      "sourcePath": "flags/4x3/fr.svg"
+    },
+    {
+      "id": "flag-de",
+      "name": "Germany",
+      "src": "/icons/flags/de.svg",
+      "sourcePath": "flags/4x3/de.svg"
+    },
+    {
+      "id": "flag-pt",
+      "name": "Portugal",
+      "src": "/icons/flags/pt.svg",
+      "sourcePath": "flags/4x3/pt.svg"
+    },
+    {
+      "id": "flag-ca",
+      "name": "Canada",
+      "src": "/icons/flags/ca.svg",
+      "sourcePath": "flags/4x3/ca.svg"
+    },
+    {
+      "id": "flag-au",
+      "name": "Australia",
+      "src": "/icons/flags/au.svg",
+      "sourcePath": "flags/4x3/au.svg"
+    },
+    {
+      "id": "flag-cn",
+      "name": "China",
+      "src": "/icons/flags/cn.svg",
+      "sourcePath": "flags/4x3/cn.svg"
+    },
+    {
+      "id": "flag-kr",
+      "name": "South Korea",
+      "src": "/icons/flags/kr.svg",
+      "sourcePath": "flags/4x3/kr.svg"
+    },
+    {
+      "id": "flag-th",
+      "name": "Thailand",
+      "src": "/icons/flags/th.svg",
+      "sourcePath": "flags/4x3/th.svg"
+    },
+    {
+      "id": "flag-id",
+      "name": "Indonesia",
+      "src": "/icons/flags/id.svg",
+      "sourcePath": "flags/4x3/id.svg"
+    },
+    {
+      "id": "flag-my",
+      "name": "Malaysia",
+      "src": "/icons/flags/my.svg",
+      "sourcePath": "flags/4x3/my.svg"
+    },
+    {
+      "id": "flag-in",
+      "name": "India",
+      "src": "/icons/flags/in.svg",
+      "sourcePath": "flags/4x3/in.svg"
+    },
+    {
+      "id": "flag-ae",
+      "name": "United Arab Emirates",
+      "src": "/icons/flags/ae.svg",
+      "sourcePath": "flags/4x3/ae.svg"
+    },
+    {
+      "id": "flag-tr",
+      "name": "Turkey",
+      "src": "/icons/flags/tr.svg",
+      "sourcePath": "flags/4x3/tr.svg"
+    },
+    {
+      "id": "flag-ch",
+      "name": "Switzerland",
+      "src": "/icons/flags/ch.svg",
+      "sourcePath": "flags/4x3/ch.svg"
+    },
+    {
+      "id": "flag-nl",
+      "name": "Netherlands",
+      "src": "/icons/flags/nl.svg",
+      "sourcePath": "flags/4x3/nl.svg"
+    },
+    {
+      "id": "flag-ua",
+      "name": "Ukraine",
+      "src": "/icons/flags/ua.svg",
+      "sourcePath": "flags/4x3/ua.svg"
+    }
+  ]
+}
