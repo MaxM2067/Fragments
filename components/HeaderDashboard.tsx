@@ -1,5 +1,4 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Gem, ChevronDown } from 'lucide-react';
 import { Habit, DailyLog, DailyProgress } from '../types';
 import { getTodayInTimezone, formatDateInTimezone, getWeekDaysInTimezone } from '../utils/dateUtils';
@@ -20,7 +19,7 @@ const HeaderDashboard: React.FC<Props> = ({
     userTimezone,
     userWeekStart,
 }) => {
-    const [isCollapsed, setIsCollapsed] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(true);
     const [isLoaded, setIsLoaded] = useState(false);
 
     useEffect(() => {
@@ -28,7 +27,7 @@ const HeaderDashboard: React.FC<Props> = ({
         const loadPreference = async () => {
             const saved = await getStorageValue<boolean | string>(STORAGE_KEYS.headerCollapsed);
             if (isCancelled) return;
-            const collapsed = typeof saved === 'boolean' ? saved : saved === 'true';
+            const collapsed = saved === undefined ? true : typeof saved === 'boolean' ? saved : saved === 'true';
             setIsCollapsed(collapsed);
             setIsLoaded(true);
         };
@@ -43,7 +42,7 @@ const HeaderDashboard: React.FC<Props> = ({
         void setStorageValue(STORAGE_KEYS.headerCollapsed, isCollapsed);
     }, [isCollapsed, isLoaded]);
 
-    const today = useMemo(() => getTodayInTimezone(userTimezone), [userTimezone]);
+    const today = getTodayInTimezone(userTimezone);
     const moneyHabitIds = useMemo(() => new Set(habits.filter(h => h.goalFormat === '$').map(h => h.id)), [habits]);
 
     const getDayFragments = useCallback((dateStr: string) => {
@@ -105,111 +104,37 @@ const HeaderDashboard: React.FC<Props> = ({
     const isDailyMinimumMet = dailyMinimumHabits.length > 0 && dailyMinimumCompleted === dailyMinimumHabits.length;
 
     return (
-        <div className="relative z-50 -mt-2 mb-1 select-none">
-            <AnimatePresence mode="wait">
-                {!isCollapsed ? (
-                    <motion.div
-                        key="expanded"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                    >
-                        {/* Remove px-2 to match width of habit blocks below */}
-                        <div className="pt-2 pb-2">
-                            <motion.div
-                                drag="y"
-                                dragConstraints={{ top: -100, bottom: 0 }}
-                                dragElastic={0.05}
-                                onDragEnd={(_, info) => {
-                                    if (info.offset.y < -30) setIsCollapsed(true);
-                                }}
-                                className="bg-white/10 backdrop-blur-md px-4 pt-5 pb-4 rounded-[1.8rem] text-white border border-white/20 space-y-2 relative cursor-grab active:cursor-grabbing shadow-[0_2px_5px_rgba(0,0,0,0.15)]"
-                            >
-                                {/* Stats Row */}
-                                <div className="grid grid-cols-4 gap-2">
-                                    <div className="flex flex-col">
-                                        <span className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-0.5 leading-none">Today</span>
-                                        <div className="flex items-center gap-1.5 leading-none">
-                                            <Gem
-                                                size={36}
-                                                className={`transition-colors duration-500 ${isDailyMinimumMet ? "text-amber-400" : "text-white"}`}
-                                                fill={isDailyMinimumMet ? "currentColor" : "rgba(255,255,255,0.1)"}
-                                            />
-                                            <span className="text-5xl font-black tabular-nums tracking-tighter leading-none">{stats.today}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-white/30 text-[9px] font-black uppercase tracking-widest mb-1.5 text-center leading-none">Yesterday</span>
-                                        <span className="text-3xl font-bold tabular-nums text-white/70 leading-none">{stats.yesterday}</span>
-                                    </div>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-white/30 text-[9px] font-black uppercase tracking-widest mb-1.5 text-center leading-none">This week</span>
-                                        <span className="text-3xl font-bold tabular-nums text-white/70 leading-none">{stats.week}</span>
-                                    </div>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-white/30 text-[9px] font-black uppercase tracking-widest mb-1.5 text-center leading-none">This month</span>
-                                        <span className="text-3xl font-bold tabular-nums text-white/70 leading-none">{stats.month}</span>
-                                    </div>
-                                </div>
-
-                                {/* Progress Bar Row */}
-                                {dailyMinimumHabits.length > 0 && (
-                                    <div className="space-y-1 pt-0.5">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-1.5">
-                                                <Gem size={14} className={isDailyMinimumMet ? "text-amber-400" : "text-white/40"} fill={isDailyMinimumMet ? "currentColor" : "none"} />
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-white/60">Daily Minimum</span>
-                                            </div>
-                                            <span className="text-[10px] font-black tabular-nums text-white/40">{dailyMinimumCompleted}/{dailyMinimumHabits.length}</span>
-                                        </div>
-                                        <div className="h-2.5 bg-white/10 rounded-full overflow-hidden border border-white/5 shadow-inner">
-                                            <motion.div
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${(dailyMinimumCompleted / dailyMinimumHabits.length) * 100}%` }}
-                                                className="h-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 relative"
-                                            >
-                                                <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent" />
-                                            </motion.div>
-                                        </div>
-                                    </div>
-                                )}
-                            </motion.div>
-                        </div>
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="collapsed"
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        className="flex justify-center -mx-3"
-                    >
-                        <motion.div
-                            drag="y"
-                            dragConstraints={{ top: 0, bottom: 100 }}
-                            dragElastic={0.05}
-                            onDragEnd={(_, info) => {
-                                if (info.offset.y > 30) setIsCollapsed(false);
-                            }}
-                            onClick={() => setIsCollapsed(false)}
-                            className="bg-white/30 backdrop-blur-md px-5 pt-2 pb-2.5 rounded-b-[1.2rem] border-x border-b border-white/30 flex items-center gap-3 cursor-pointer active:scale-95 transition-transform"
-                        >
-                            <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-white/50">Today</span>
-                                <Gem
-                                    size={16}
-                                    className={`transition-colors duration-500 ${isDailyMinimumMet ? "text-amber-400" : "text-white"}`}
-                                    fill={isDailyMinimumMet ? "currentColor" : "rgba(255,255,255,0.1)"}
-                                />
-                                <span className="text-2xl font-black text-white leading-none">{stats.today}</span>
-                            </div>
-                            <ChevronDown size={14} className="text-white/40" />
-                        </motion.div>
-                    </motion.div>
+        <section className="compact-dashboard">
+            <button
+                type="button"
+                onClick={() => setIsCollapsed(value => !value)}
+                className="dashboard-summary"
+                aria-expanded={!isCollapsed}
+                aria-controls="fragment-summary-details"
+            >
+                <span className="font-semibold">Today</span>
+                <span className="flex items-center gap-1.5 font-bold tabular-nums">
+                    <Gem size={16} className={isDailyMinimumMet ? 'text-amber-600' : 'text-blue-500'} />
+                    {stats.today}
+                </span>
+                {dailyMinimumHabits.length > 0 && (
+                    <span className="dashboard-minimum">
+                        <span>Daily min</span>
+                        <span className={isDailyMinimumMet ? 'text-emerald-600' : ''}>{dailyMinimumCompleted}/{dailyMinimumHabits.length}</span>
+                    </span>
                 )}
-            </AnimatePresence>
-        </div>
+                <ChevronDown size={16} className={`ml-auto shrink-0 ${!isCollapsed ? 'rotate-180' : ''}`} />
+            </button>
+            {!isCollapsed && (
+                <div id="fragment-summary-details" className="dashboard-details">
+                    {([['Yesterday', stats.yesterday], ['This week', stats.week], ['This month', stats.month]] as const).map(([label, value]) => (
+                        <div key={label} className="flex items-center justify-between gap-2">
+                            <span>{label}</span><strong className="tabular-nums">{value}</strong>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </section>
     );
 };
 

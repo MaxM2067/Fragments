@@ -1,30 +1,30 @@
 # Project Context: Fragments (V3)
 
 ## Overview
-**Fragments** is a mobile-first, sophisticated yet whimsical habit tracker. It utilizes a vibrant teal-to-green gradient backdrop and a "Fragment Gradient" aesthetic. The UI focuses on tactile, rounded elements and a clear color language to distinguish types of progress.
+**Fragments** is a mobile-first habit tracker. The main list uses a compact, calm workspace: pale neutral background, white cards with thin borders, small category icons and semantic accent colors. Secondary screens retain the teal-to-green background.
 
 ## Tech Stack
 - **Framework:** React 19 (Vite)
 - **Language:** TypeScript
 - **Styling:** 
-  - TailwindCSS (via CDN).
+  - TailwindCSS (local PostCSS build).
   - `theme.css`: Central hub for CSS variables (colors, shadows, border-radius, stroke thickness).
   - Framer Motion (for fluid list transitions, particle celebrations, and micro-animations).
 - **Icons:** Lucide React (Customized sizing/stroke for better visibility).
-- **Persistence:** LocalStorage (`habitly_habits`, `habitly_categories`, `habitly_logs`, `habitly_timezone`, `habitly_detail_tab`, `habitly_show_full_month`, `habitly_notes_*`).
+- **Persistence:** IndexedDB (`fragments-db`, `kv` store), with legacy LocalStorage migration and fallback (`habitly_habits`, `habitly_categories`, `habitly_logs`, `habitly_timezone`, `habitly_detail_tab`, `habitly_show_full_month`, `habitly_notes_*`).
 - **Charts:** Recharts (Customized for high-contrast, bold visuals).
 
-## Design Philosophy: "Tactile Fragments"
-- **Background:** High-contrast linear gradient (`#1CA2DC` to `#5AAA62`) that flows diagonally.
+## Design Philosophy: "Compact Fragments"
+- **Background:** Main list uses `--color-workspace`; secondary screens use `--bg-gradient`.
 - **Core Principle: Speed & Lightweight UI.** Performance and responsiveness are the top priorities. The app must feel "snappy" even on mid-range mobile devices.
-- **Animations:** Use `motion` and `AnimatePresence` sparingly. Avoid the `layout` prop on list items as it causes heavy recalculations. Prefer simple transforms over complex layouts.
+- **Animations:** No layout/shared-layout animations, particle celebrations, animated group heights or route transitions in the main interaction path. Keep only the short horizontal swipe transform and pressed feedback. Respect reduced motion preferences.
 - **Graphics:** Use static assets for decorative elements (like crystals). Avoid infinite loops of filters (`drop-shadow`) or heavy `backdrop-blur` (limit to `md` or `sm` intensity) in the main interaction path.
 - **Color Language:**
   - **Orange (`--color-accent` / Amber):** Used for "Doing" progress — circular rings, step counters, timers, and the default "Play" button.
   - **Blue (`--color-fragment`):** Used for "Rewards" — fragment gems, celebration particles, and statistics.
   - **Green (`--color-success` / Emerald):** Used for "Completion" — filled check buttons and success indicators.
-  - **Gold (`--color-gold` / Amber Gradient):** Used for **"Daily Minimum"** — mandatory habits. Features floating 3D crystals with sparkles. Integrated into the `HeaderDashboard` as a progress bar that met, causes the dashboard's crystal icon to fill with gold.
-- **Structure:** Neutral shadows (`shadow-block`), high border-radius (`rounded-block` @ 1.7rem), and glassmorphism (white/15-60% opacity) for sticky headers and filters.
+  - **Gold (`--color-gold` / Amber Gradient):** Used for **"Daily Minimum"** — mandatory habits. Represented by a thin amber card edge and small gem marker. The compact header shows completed/total and marks the gem when the minimum is met.
+- **Structure:** Main cards use 12px corners, thin borders and no shadows or blur; standard card minimum height is 58px, icon 32px, ring 38px, action targets 44px. Long names can increase card height. Filters use a muted green selection. Header details are collapsed by default for new preferences.
 
 ## Core Concepts
 - **Fragments (Frags):** The reward unit. Logic distinguishes between completing a habit and earning fragments.
@@ -37,7 +37,7 @@
   - **Reset Mechanism:** Can be manually reset via the Habit Detail screen, which updates `dayCounterStartedAt` while preserving the historical fragment logs.
 - **Micro-Progress:** Every habit icon is wrapped in a SVG circular ring that fills in real-time (for timers) or by segments (for steps).
 - **Habit Grouping:** Habits are grouped by Time of Day or Category. Groups are collapsible (spoilers) if they contain more than one habit.
-- **Header Statistics:** A collapsible/expandable dashboard (`HeaderDashboard`) providing Today, Yesterday, Week, and Month fragment counts.
+- **Header Statistics:** A collapsible/expandable dashboard (`HeaderDashboard`) providing Today, Yesterday, Week, and Month fragment counts. Today and Daily Minimum stay in a single compact row; the other metrics expand on click.
 - **Done Today Group:** Completed habits move to a separate "Done Today" group at the bottom unless they are marked to stay in place.
 - **Keep in List:** Users can toggle "Keep in list when done" for any habit. This keeps the habit in its original group/position even after completion, allowing for over-completion without moving the card.
 - **Habit Detail Screen:** Clicking a habit card opens a dedicated detail view with two persistent tabs:
@@ -69,12 +69,12 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - `components/`:
   - `HabitDetail.tsx`: **The new primary interaction point.** Features a sticky header, persistent UI state (tab/view), and two functional tabs (Notes/Stats).
   - `HabitForm.tsx`: Features a **sticky compact header** with a persistent "Save/Create" button. Default goal format is set to **"Times"**.
-  - `HabitCard.tsx`: Interactive and **clickable** (click anywhere to open **Habit Detail**). Manages particle bursts and gold crystal visuals for "Daily Min".
-  - `HabitGroup.tsx`: Manages the **collapsible/expandable state** of habit clusters. Implements a "stacked" card UI when collapsed.
+  - `HabitCard.tsx`: Interactive and **clickable** (click anywhere to open **Habit Detail**). Uses compact action buttons and an amber marker for "Daily Min"; no particle bursts or decorative crystals.
+  - `HabitGroup.tsx`: Manages the **collapsible/expandable state** of habit clusters. Shows a flat compact summary when collapsed.
   - `HabitList.tsx`: Handles the high-level grouping logic and renders `HabitGroup` components.
-  - `HeaderDashboard.tsx`: A **draggable collapsible header** that displays statistics and the "Daily Minimum" goal tracker. Features a thin "tab" ("ушко") for expansion when collapsed.
+  - `HeaderDashboard.tsx`: A **click-to-expand compact header** that displays statistics and the "Daily Minimum" goal tracker. Keeps Today and the daily minimum visible when collapsed, with an accessible expanded state.
   - `Statistics.tsx`: Detailed blue-accented fragments dashboard and charts.
-  - `BottomNav.tsx`: Dark-green, high-contrast navigation bar.
+  - `BottomNav.tsx`: White, thin-bordered navigation bar with green active state and a compact add button.
 
 ## Key Logic
 - **Full-Cycle Fragments:** If a habit has 25 steps to 1 fragment, 50 steps earned gives 2 fragments. Logic recalculates based on `Math.floor(steps / stepsCount)`.
@@ -82,7 +82,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - **Standardized Rounding:** Almost all containers use `rounded-block` which reads from the CSS variable `--radius-block` in `theme.css`.
 - **Intelligent Grouping:** Groups with only **one** item automatically hide their collapse toggle and "stacked" visual to maintain a clean UI.
 - **Descending Stacking:** Habit groups use a descending `z-index` so that shadows from previous cards always fall correctly over subsequent group headers.
-- **Completion Delay & Animations:** When a habit is completed (and "Keep in list" is OFF), it remains strictly in its original position for **3 seconds** (no intra-group sorting jumps). After the delay, it uses Framer Motion `layoutId` to animate smoothly across the screen into the "Done Today" group. This prevents disorienting layout shifts and gives time to undo or celebrate.
+- **Completion Delay & Animations:** When a habit is completed (and "Keep in list" is OFF), it remains strictly in its original position for **3 seconds** (no intra-group sorting jumps). After the delay, it moves directly into the "Done Today" group without layout animation. The delay gives time to undo.
 - **UI State Persistence:** Sorting method (`sortBy`), active filter (`filterCategoryId`), and group expansion states (`collapsedGroups`) are persisted in `localStorage`. 
     - The "Done Today" group is **collapsed by default** when it first appears.
     - Habit Detail's **active tab** (`habitly_detail_tab`) and **stat view** (`habitly_show_full_month`) are persisted globally.
@@ -96,7 +96,11 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 ## Guidelines for AI / Developers
 1. **Styling Integrity:** **NEVER** use hardcoded hex codes for primary colors or shadows. Always check `theme.css` variables.
 2. **Visual Hierarchy:** White text/borders for headers on the green background. Slate text for secondary info on white cards.
-3. **Animations:** Always use `motion` and `AnimatePresence`. The "premium" feel comes from smooth layouts and bouncy particles.
+3. **Animations:** Keep the main list free of decorative animations and layout measurements. Use motion only for the functional swipe; prefer direct updates elsewhere.
 4. **Mobile Polish:** Every button must have state (`active:scale-95`). Use `safe-bottom` for the navigation area.
 5. **Logic Guardrails:** When modifying completion counts, ensure you use the `Math.floor` cycle logic for multi-step fragments.
 6. **Timezone Integrity:** **NEVER** use `new Date().toISOString()` or direct `Date` string conversion for day tracking. Always use `getTodayInTimezone(userTimezone)` from `dateUtils.ts` to prevent day-offset bugs for international users.
+## Loading and performance
+- Statistics and Habit Detail are lazy-loaded so Recharts is outside the initial list bundle.
+- Load only the Inter font family.
+- Timers retain timestamp-based persistence and the one-second display update. Full timer render/storage isolation is a separate optimization, not part of the compact redesign.

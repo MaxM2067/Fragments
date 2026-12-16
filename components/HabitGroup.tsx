@@ -3,7 +3,6 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
 import HabitCard from './HabitCard';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getIconById } from '../constants';
 
 interface HabitGroupProps {
@@ -63,6 +62,8 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                 {isCollapsible && (
                     <button
                         onClick={onToggleCollapse}
+                        aria-label={`Toggle ${title}`}
+                        aria-expanded={!isCollapsed}
                         className="habit-group-toggle"
                     >
                         {!isCollapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -70,14 +71,9 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                 )}
             </div>
 
-            <AnimatePresence initial={false}>
+
                 {effectivelyExpanded ? (
-                    <motion.div
-                        key="expanded"
-                        initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
-                        animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-                        exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
-                        transition={{ duration: 0.3, ease: 'easeInOut' }}
+                    <div
                         className="space-y-2"
                         style={{
                             gap: 'var(--spacing-list-gap, 0.5rem)',
@@ -104,18 +100,15 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                                 />
                             ))}
                         </div>
-                    </motion.div>
+                    </div>
                 ) : (
-                    <motion.div
-                        key="collapsed"
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        className="habit-stack-container"
+                    <button
+                        type="button"
+                        aria-label={`Expand ${title}`}
+                        aria-expanded={false}
+                        className="habit-stack-container w-full text-left"
                         onClick={onToggleCollapse}
                     >
-                        <div className="habit-stack-bg-2" />
-                        <div className="habit-stack-bg" />
                         <div className="habit-stack-main">
                             <div className="habit-stack-content">
                                 <div
@@ -130,9 +123,9 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                                 </div>
                             </div>
                         </div>
-                    </motion.div>
+                    </button>
                 )}
-            </AnimatePresence>
+
         </div>
     );
 };

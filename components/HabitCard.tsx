@@ -2,8 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
 import { getIconById } from '../constants';
-import { Play, Pause, Check, Minus, Star, Gem, Diamond, Pencil } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Play, Pause, Check, Minus, Star, Gem, Pencil } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
 
 interface Props {
@@ -19,15 +19,6 @@ interface Props {
   isSwiped: boolean;
   onSwipe: (id: string | null) => void;
   onViewDetail: (id: string) => void;
-}
-
-interface Particle {
-  id: number;
-  x: number;
-  y: number;
-  color: string;
-  shape: 'gem' | 'diamond';
-  size: number;
 }
 
 // SVG circular progress ring component
@@ -128,7 +119,7 @@ const HabitCard: React.FC<Props> = ({
   onSwipe,
   onViewDetail
 }) => {
-  const [particles, setParticles] = useState<Particle[]>([]);
+  const reduceMotion = useReducedMotion();
   const [showMinus, setShowMinus] = useState(false);
   const [minusTimerKey, setMinusTimerKey] = useState(0);
   const elapsedTime = progress?.elapsedTime || 0;
@@ -215,24 +206,8 @@ const HabitCard: React.FC<Props> = ({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const spawnParticles = () => {
-    const newParticles: Particle[] = Array.from({ length: 8 }).map((_, i) => ({
-      id: Date.now() + i,
-      x: (Math.random() - 0.5) * 80,
-      y: (Math.random() - 0.5) * 80,
-      color: ['#3B82F6', '#60A5FA', '#93C5FD', '#2563EB', '#1D4ED8'][Math.floor(Math.random() * 5)],
-      shape: Math.random() > 0.4 ? 'gem' : 'diamond',
-      size: 12 + Math.floor(Math.random() * 12)
-    }));
-    setParticles(prev => [...prev, ...newParticles]);
-    setTimeout(() => {
-      setParticles(prev => prev.filter(p => !newParticles.find(np => np.id === p.id)));
-    }, 1200);
-  };
-
   const handleIncrement = (e: React.MouseEvent) => {
     e.stopPropagation();
-    spawnParticles();
     setShowMinus(true);
     setMinusTimerKey(prev => prev + 1);
     onIncrementCompletion(habit.id);
@@ -248,8 +223,8 @@ const HabitCard: React.FC<Props> = ({
   const formatMoney = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, ''));
 
   // Circular progress config
-  const iconWrapSize = 52;
-  const ringSize = iconWrapSize + 10;
+  const iconWrapSize = 32;
+  const ringSize = iconWrapSize + 6;
   const showRing = isDayCounter ? !!habit.dayCounterGoalDays : (isMultiStep ? stepsCount > 0 : isGoalHabit);
   const ringSegments = isDayCounter ? (habit.dayCounterMilestoneSteps || 0) : (isMultiStep ? stepsCount : 0);
   const ringFilledSegments = isDayCounter
@@ -266,9 +241,9 @@ const HabitCard: React.FC<Props> = ({
       >
         <button
           onClick={(e) => { e.stopPropagation(); onSkip(habit.id); }}
-          className="text-white/90 font-black text-[10px] uppercase tracking-[0.2em] flex flex-col items-center gap-1.5 active:scale-95 transition-transform"
+          className="text-slate-600 font-black text-[10px] uppercase tracking-[0.2em] flex flex-col items-center gap-1.5 active:scale-95 transition-transform"
         >
-          <span className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center border border-white/30 backdrop-blur-sm shadow-lg">
+          <span className="w-11 h-11 rounded-full bg-slate-200 flex items-center justify-center border border-slate-300 ">
             <Minus size={20} strokeWidth={4} />
           </span>
           Skip Today
@@ -276,8 +251,6 @@ const HabitCard: React.FC<Props> = ({
       </div>
 
       <motion.div
-        layout="position"
-        layoutId={`habit-${habit.id}`}
         drag="x"
         dragDirectionLock={true}
         dragConstraints={{ left: -110, right: 0 }}
@@ -296,41 +269,19 @@ const HabitCard: React.FC<Props> = ({
           opacity: 1,
           scale: 1
         }}
-        transition={{
-          layout: { type: 'spring', stiffness: 250, damping: 30 },
-          default: { type: 'spring', stiffness: 350, damping: 40, mass: 1 }
-        }}
-        className={`relative z-20 w-full bg-white/95 backdrop-blur-sm rounded-block border 
-          ${particles.length > 0 ? '!z-50' : ''}
-          cursor-pointer hover:bg-white/100 active:scale-[0.99]
-          ${isActuallyCompleted
-            ? 'border-emerald-200/60 bg-emerald-50/40 shadow-block'
-            : habit.dailyMinimum
-              ? 'border-amber-200/50 shadow-block bg-white'
-              : habit.isMain
-                ? 'border-white/50 shadow-block scale-[1.01] z-10'
-                : 'border-white/30 shadow-block'}`}
+        transition={{ type: 'tween', duration: reduceMotion ? 0 : 0.12 }}
+        className={`habit-card relative z-20 w-full rounded-block border cursor-pointer active:scale-[0.995]
+          ${isActuallyCompleted ? 'habit-card-completed' : ''}
+          ${habit.dailyMinimum ? 'habit-card-minimum' : ''}`}
         style={{
           paddingTop: 'var(--spacing-card-py)',
           paddingBottom: 'var(--spacing-card-py)',
           paddingLeft: 'var(--spacing-card-px)',
-          paddingRight: 'var(--spacing-card-px)',
-          willChange: 'transform'
+          paddingRight: 'var(--spacing-card-px)'
         }}
-        initial={{ scale: 0.97, opacity: 0 }}
         onClick={() => onViewDetail(habit.id)}
       >
-        {habit.dailyMinimum && (
-          <div className="daily-minimum-bg">
-            <span className="crystal-1">💎</span>
-            <span className="crystal-2">💎</span>
-            <span className="crystal-3">💎</span>
-            <div className="glint glint-1" />
-            <div className="glint glint-2" />
-            <div className="glint glint-3" />
-          </div>
-        )}
-        {habit.dailyMinimum && <div className="absolute inset-0 bg-amber-50/20 pointer-events-none rounded-block" />}
+        {habit.dailyMinimum && <Gem size={10} className="habit-minimum-mark" aria-label="Daily minimum" />}
         {habit.isMain && (
           <div className="absolute -top-2 -left-2 bg-amber-500 text-white p-0.5 rounded-full shadow-md z-30 border-2 border-white">
             <Star size={10} fill="currentColor" />
@@ -342,7 +293,7 @@ const HabitCard: React.FC<Props> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 w-full">
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 w-full">
           {/* Icon with circular progress ring */}
           <div className="relative shrink-0 flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
             {showRing && (
@@ -356,14 +307,14 @@ const HabitCard: React.FC<Props> = ({
               />
             )}
             <div
-              className={`w-[${iconWrapSize}px] h-[${iconWrapSize}px] rounded-full flex items-center justify-center text-white shadow-md shadow-black/5`}
+              className={`w-[${iconWrapSize}px] h-[${iconWrapSize}px] rounded-full flex items-center justify-center text-white`}
               style={{
                 backgroundColor: category?.color || '#cbd5e1',
                 width: iconWrapSize,
                 height: iconWrapSize,
               }}
             >
-              {React.cloneElement(getIconById(habit.icon) as React.ReactElement, { size: 26 })}
+              {React.cloneElement(getIconById(habit.icon) as React.ReactElement, { size: 18 })}
             </div>
           </div>
 
@@ -387,15 +338,8 @@ const HabitCard: React.FC<Props> = ({
                 {/* Inline timer */}
                 {hasTimer && (
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onToggleTimer(habit.id); }}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border transition-all ${isRunning
-                        ? 'bg-amber-500 text-white shadow-sm border-amber-600/20'
-                        : 'bg-slate-50 text-amber-500 border-amber-200/50'}`}
-                    >
-                      {isRunning ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
-                    </button>
-                    <span className={`text-sm font-black tabular-nums truncate ${isRunning ? 'text-amber-500' : 'text-slate-400'}`}>
+
+                    <span className={`text-xs font-semibold tabular-nums truncate ${isRunning ? 'text-amber-500' : 'text-slate-400'}`}>
                       {formatTime(elapsedTime)}
                       {isGoalHabit && <span className="text-slate-300">/{habit.goal}m</span>}
                     </span>
@@ -413,33 +357,43 @@ const HabitCard: React.FC<Props> = ({
 
           {/* Check / Decrement buttons */}
           <div className="flex items-center gap-1 shrink-0 justify-end" onClick={(e) => e.stopPropagation()}>
+            {hasTimer && !isDayCounter && (
+                    <button
+                      aria-label={`${isRunning ? "Pause" : "Start"} ${habit.name}`}
+                      onClick={(e) => { e.stopPropagation(); onToggleTimer(habit.id); }}
+                      className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 border transition-all ${isRunning
+                        ? 'bg-amber-500 text-white shadow-sm border-amber-600/20'
+                        : 'bg-slate-50 text-amber-500 border-amber-200/50'}`}
+                    >
+                      {isRunning ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
+                    </button>
+            )}
             {isDayCounter ? (
               <div
-                className={`w-14 h-14 rounded-full flex flex-col items-center justify-center transition-all duration-500 relative z-10 shadow-lg border-2 ${isDayCounterGoalReached ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}
+                className={`w-11 h-11 rounded-full flex flex-col items-center justify-center relative z-10 border ${isDayCounterGoalReached ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}
               >
-                <span className="text-[22px] font-black leading-none -mb-0.5">{daysElapsed}</span>
+                <span className="text-[18px] font-black leading-none -mb-0.5">{daysElapsed}</span>
                 <span className={`text-[10px] font-bold ${isDayCounterGoalReached ? 'text-emerald-100' : 'text-slate-400'}`}>days</span>
               </div>
             ) : (
               <>
-                <AnimatePresence>
+
                   {showMinus && displayCount > 0 && (
-                    <motion.button
-                      initial={{ opacity: 0, x: 5, scale: 0.8 }}
-                      animate={{ opacity: 1, x: 0, scale: 1 }}
-                      exit={{ opacity: 0, x: 5, scale: 0.8 }}
+                    <button
+                      aria-label={`Undo ${habit.name}`}
                       onClick={(e) => { e.stopPropagation(); onDecrementCompletion(habit.id); setMinusTimerKey(prev => prev + 1); }}
-                      className="w-8 h-8 bg-slate-200/60 text-slate-500 rounded-block flex items-center justify-center active:scale-90 shrink-0 mr-1.5 shadow-inner border border-slate-300/30"
+                      className="w-11 h-11 bg-slate-200/60 text-slate-500 rounded-block flex items-center justify-center active:scale-90 shrink-0 mr-0 border border-slate-300/30"
                     >
                       <Minus size={16} strokeWidth={3} />
-                    </motion.button>
+                    </button>
                   )}
-                </AnimatePresence>
+
 
                 <div className="relative">
                   <button
+                    aria-label={`Complete ${habit.name}`}
                     onClick={handleIncrement}
-                    className={`w-11 h-11 rounded-block flex items-center justify-center transition-all duration-500 active:scale-90 relative z-10 shadow-xl border-b-4 ${isActuallyCompleted
+                    className={`w-11 h-11 rounded-block flex items-center justify-center transition-colors duration-100 active:scale-95 relative z-10 border ${isActuallyCompleted
                       ? 'bg-emerald-500 text-white border-emerald-600'
                       : 'bg-white text-emerald-500 border-emerald-100'
                       }`}
@@ -453,54 +407,22 @@ const HabitCard: React.FC<Props> = ({
                     )}
                   </button>
 
-                  <AnimatePresence>
+
                     {shouldShowCountBadge && (
-                      <motion.span
-                        initial={{ scale: 0, rotate: -20 }}
-                        animate={{ scale: 1, rotate: 0 }}
+                      <span
                         className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[10px] font-black min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center shadow-sm border-2 border-white z-20"
                       >
                         {isMoneyGoal ? `$${formatMoney(displayCount)}` : displayCount}
-                      </motion.span>
+                      </span>
                     )}
-                  </AnimatePresence>
 
-                  {/* Crystal Particle Celebration */}
-                  <AnimatePresence>
-                    {particles.map(p => (
-                      <motion.div
-                        key={p.id}
-                        initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
-                        animate={{
-                          x: p.x * 2.5,
-                          y: -140 + p.y,
-                          scale: [0, 1.6, 0.8, 0],
-                          rotate: [0, 120 + Math.random() * 240, 360],
-                          opacity: [1, 1, 0.6, 0]
-                        }}
-                        transition={{ duration: 1.2, ease: "easeOut" }}
-                        className="absolute left-1/2 top-1/2 -ml-2 -mt-2 pointer-events-none z-50"
-                      >
-                        {p.shape === 'gem'
-                          ? <Gem size={p.size} fill={p.color} className="text-transparent drop-shadow-sm" />
-                          : <Diamond size={p.size} fill={p.color} className="text-transparent drop-shadow-sm" />
-                        }
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
+
                 </div>
               </>
             )}
           </div>
         </div>
 
-        {isActuallyCompleted && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-emerald-500/5 pointer-events-none rounded-block"
-          />
-        )}
       </motion.div>
     </div>
   );

@@ -20,9 +20,9 @@ const BottomNav: React.FC<Props> = ({ currentView, setView, resetEditing }) => {
     return (
       <button
         onClick={() => setView(view)}
-        className={`flex flex-col items-center gap-0.5 flex-1 transition-colors duration-300 ${active ? 'text-white' : 'text-white/40'}`}
+        className={`flex flex-col items-center gap-0.5 flex-1 transition-colors duration-100 ${active ? 'text-emerald-700' : 'text-slate-500'}`}
       >
-        <div className={`p-1.5 rounded-block transition-all duration-300 ${active ? 'bg-white/20 scale-110' : ''}`}>
+        <div className={`p-1.5 rounded-block transition-colors duration-100 ${active ? 'bg-emerald-50' : ''}`}>
           {icon}
         </div>
         <span className="text-[9px] font-black uppercase tracking-wider">{label}</span>
@@ -31,18 +31,19 @@ const BottomNav: React.FC<Props> = ({ currentView, setView, resetEditing }) => {
   };
 
   return (
-    <nav className="relative px-2 pt-2 pb-3 flex justify-between items-center rounded-t-2xl"
-      style={{ background: 'linear-gradient(135deg, #3d8a47, #2d7a3a)' }}
+    <nav className="bottom-navigation safe-bottom relative px-2 py-2 flex justify-between items-center border-t"
+      style={{ background: 'var(--color-card)', borderColor: 'var(--color-border)' }}
     >
       {navBtn('habits', <List size={20} strokeWidth={3} />, 'Habits')}
       {navBtn('mood', <Smile size={20} strokeWidth={3} />, 'Mood')}
 
-      <div className="flex-1 flex justify-center -mt-8">
+      <div className="flex-1 flex justify-center">
         <button
+          aria-label="Add habit"
           onClick={handleAddClick}
-          className="w-14 h-14 bg-white text-emerald-600 rounded-block flex items-center justify-center shadow-xl border-b-4 border-emerald-200 active:border-b-0 active:translate-y-0.5 transition-all"
+          className="w-11 h-11 bg-emerald-600 text-white rounded-block flex items-center justify-center active:scale-95 transition-transform"
         >
-          <Plus size={32} strokeWidth={4} />
+          <Plus size={24} strokeWidth={2.5} />
         </button>
       </div>
 

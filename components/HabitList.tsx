@@ -5,7 +5,6 @@ import HabitCard from './HabitCard';
 import HabitGroup from './HabitGroup';
 import HeaderDashboard from './HeaderDashboard';
 import { LayoutGrid, Clock, Filter, Gem, DollarSign } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 
 interface Props {
@@ -256,7 +255,7 @@ const HabitList: React.FC<Props> = ({
   const isDailyMinimumMet = dailyMinimumHabits.length > 0 && dailyMinimumCompleted === dailyMinimumHabits.length;
 
   return (
-    <div className="space-y-3 pb-10">
+    <div className="compact-workspace space-y-2 pb-4">
       {/* Header Dashboard */}
       <HeaderDashboard
         habits={habits}
@@ -267,9 +266,10 @@ const HabitList: React.FC<Props> = ({
       />
 
       {/* Filter & Sort Bar — transparent, no background plate */}
-      <div className="relative z-10 flex items-center gap-2 overflow-x-auto scrollbar-hide pt-2 pb-0">
+      <div className="habit-filters relative z-10 flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1">
         <button
           onClick={() => setSortBy(sortBy === 'time' ? 'category' : 'time')}
+          aria-label={`Group by ${sortBy === 'time' ? 'category' : 'time'}`}
           className="flex items-center gap-1.5 px-3 py-2 bg-white/20 backdrop-blur-sm rounded-block text-[11px] font-bold border border-white/20 whitespace-nowrap active:scale-95 transition-transform text-white shadow-block"
         >
           {sortBy === 'time' ? <Clock size={14} /> : <LayoutGrid size={14} />}
@@ -280,6 +280,7 @@ const HabitList: React.FC<Props> = ({
 
         <button
           onClick={() => setFilterCategoryId('all')}
+          aria-pressed={filterCategoryId === 'all'}
           className={`px-4 py-2 rounded-block text-[11px] font-black capitalize whitespace-nowrap border transition-all ${filterCategoryId === 'all'
             ? 'bg-white/30 text-white border-white/30'
             : 'bg-transparent text-white/50 border-white/10'}`}
@@ -289,6 +290,7 @@ const HabitList: React.FC<Props> = ({
 
         <button
           onClick={() => setFilterCategoryId('daily-minimum')}
+          aria-pressed={filterCategoryId === 'daily-minimum'}
           className={`px-4 py-2 rounded-block text-[11px] font-black capitalize whitespace-nowrap border transition-all flex items-center gap-1.5 ${filterCategoryId === 'daily-minimum'
             ? 'bg-amber-400 text-white border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
             : 'bg-white/15 text-white/50 border-white/10'}`}
@@ -301,6 +303,7 @@ const HabitList: React.FC<Props> = ({
           <button
             key={cat.id}
             onClick={() => setFilterCategoryId(cat.id)}
+            aria-pressed={filterCategoryId === cat.id}
             className={`px-4 py-2 rounded-block text-[11px] font-black capitalize whitespace-nowrap border transition-all ${filterCategoryId === cat.id
               ? 'bg-white/30 text-white border-white/30'
               : 'bg-transparent text-white/50 border-white/10'}`}
@@ -314,11 +317,9 @@ const HabitList: React.FC<Props> = ({
       <div className="pb-4 flex flex-col">
         {groupedHabits.length > 0 ? (
           groupedHabits.map((group, idx) => (
-            <motion.div
-              layout
+            <div
               key={group.title}
               style={{ position: 'relative', zIndex: groupedHabits.length - idx }}
-              transition={{ type: 'spring', stiffness: 120, damping: 25 }}
             >
               <HabitGroup
                 title={group.title}
@@ -338,10 +339,10 @@ const HabitList: React.FC<Props> = ({
                 isCollapsed={collapsedGroups.has(group.title)}
                 onToggleCollapse={() => toggleGroupCollapse(group.title)}
               />
-            </motion.div>
+            </div>
           ))
         ) : (
-          <div className="text-center py-16 bg-white/20 backdrop-blur-sm rounded-block border border-white/20">
+          <div className="habit-empty text-center py-12 rounded-block border">
             <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-3 text-white/30">
               <Filter size={24} />
             </div>

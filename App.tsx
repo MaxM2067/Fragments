@@ -1,17 +1,17 @@
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { ViewState, Habit, Category, DailyLog, DailyProgress } from './types';
 import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
 import HabitList from './components/HabitList';
-import Statistics from './components/Statistics';
 import Settings from './components/Settings';
 import HabitForm from './components/HabitForm';
-import HabitDetail from './components/HabitDetail';
 import BottomNav from './components/BottomNav';
 import MoodBar from './components/MoodBar';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getTodayInTimezone } from './utils/dateUtils';
 import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, STORAGE_KEYS } from './utils/storage';
+
+const Statistics = lazy(() => import('./components/Statistics'));
+const HabitDetail = lazy(() => import('./components/HabitDetail'));
 
 const App: React.FC = () => {
   const [view, setView] = useState<ViewState>('habits');
@@ -623,20 +623,13 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen text-cozy-text pb-20 select-none shadow-inner" style={{ background: 'linear-gradient(135deg, #5DC6F3, #5AAA62)' }}>
+    <div className={`flex flex-col min-h-screen text-cozy-text pb-20 select-none ${view === 'habits' ? 'habits-screen' : ''}`} style={{ background: view === 'habits' ? 'var(--color-workspace)' : 'var(--bg-gradient)' }}>
       <main className="flex-1">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={view}
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-            className="px-3 py-2"
-          >
+        <div className="px-3 py-2">
+          <Suspense fallback={<div role="status" className="py-8 text-center">Loading…</div>}>
             {renderContent()}
-          </motion.div>
-        </AnimatePresence>
+          </Suspense>
+        </div>
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
