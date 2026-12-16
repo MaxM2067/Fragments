@@ -76,7 +76,7 @@ export interface TaskOccurrence extends DailyProgress {
 
 export type TaskRecords = Record<string, Record<string, TaskOccurrence>>;
 
-export type TaskPeriod = 'yesterday' | 'today' | 'tomorrow' | 'week' | 'month';
+export type TaskPeriod = 'all' | 'yesterday' | 'today' | 'tomorrow' | 'week' | 'month';
 export interface TaskPeriodRange {
   start: string;
   end: string;

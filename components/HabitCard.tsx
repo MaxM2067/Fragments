@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
-import { getIconById } from '../constants';
+import { getIconById, isThreeDIcon } from '../constants';
 import { Play, Pause, Check, Minus, Star, Gem, Pencil } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
@@ -314,7 +314,7 @@ const HabitCard: React.FC<Props> = ({
             <div
               className={`w-[${iconWrapSize}px] h-[${iconWrapSize}px] rounded-full flex items-center justify-center text-white`}
               style={{
-                backgroundColor: category?.color || '#cbd5e1',
+                backgroundColor: isThreeDIcon(habit.icon) ? 'transparent' : category?.color || 'var(--color-text-muted)',
                 width: iconWrapSize,
                 height: iconWrapSize,
               }}

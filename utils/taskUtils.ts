@@ -19,6 +19,13 @@ export const compareTaskTimes = (a: Task, b: Task): number => {
   return minutes(a.schedule.startTime) - minutes(b.schedule.startTime);
 };
 
+/** Use the displayed occurrence date, so recurring tasks sort by their next due date. */
+export const compareTaskDates = (a: Task, b: Task, entries: Record<string, TaskPeriodEntry>): number => {
+  const dateA = entries[a.id]?.progress.dueDate || a.schedule.startDate;
+  const dateB = entries[b.id]?.progress.dueDate || b.schedule.startDate;
+  return dateA.localeCompare(dateB) || compareTaskTimes(a, b);
+};
+
 export const getTaskTimeLabel = (schedule: TaskSchedule): string | undefined => {
   if (!is24HourTime(schedule.startTime)) return undefined;
   if (!is24HourTime(schedule.endTime)) return schedule.startTime;
@@ -94,7 +101,8 @@ export const getTaskOccurrence = (task: Task, records: TaskRecords, today: strin
   return next && next.dueDate <= today ? next : null;
 };
 
-export const getTaskPeriodRange = (period: TaskPeriod, today: string, weekStart: 'monday' | 'sunday' = 'monday'): TaskPeriodRange => {
+export const getTaskPeriodRange = (period: TaskPeriod, today: string, weekStart: 'monday' | 'sunday' = 'monday'): TaskPeriodRange | null => {
+  if (period === 'all') return null;
   if (period === 'week') {
     const offset = (weekdayOf(today) - (weekStart === 'monday' ? 1 : 0) + 7) % 7;
     const start = addCalendarDays(today, -offset);
@@ -109,7 +117,12 @@ export const getTaskPeriodRange = (period: TaskPeriod, today: string, weekStart:
 };
 
 /** A single representative per task: today/current progress, upcoming date, or period history. */
-export const getTaskPeriodEntry = (task: Task, records: TaskRecords, range: TaskPeriodRange, today: string): TaskPeriodEntry | null => {
+export const getTaskPeriodEntry = (task: Task, records: TaskRecords, range: TaskPeriodRange | null, today: string): TaskPeriodEntry | null => {
+  if (!range) {
+    const progress = getTaskOccurrence(task, records, today) || getNextTaskOccurrence(task, records, today) ||
+      completedTaskOccurrences(task, records, today)[0] || emptyOccurrence(task, task.schedule.startDate);
+    return { progress, displayDate: progress.completedOn || (progress.dueDate < today ? today : progress.dueDate) };
+  }
   const referenceDate = today < range.start ? range.start : today > range.end ? range.end : today;
   const current = getTaskOccurrence(task, records, referenceDate);
   if (current) return { progress: current, displayDate: current.completedOn || referenceDate };

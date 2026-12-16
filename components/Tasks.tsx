@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, Gem, LayoutGrid, ListTodo } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, LayoutGrid, ListTodo } from 'lucide-react';
 import type { Category, Task, TaskRecords, TaskPeriod, TaskPeriodEntry } from '../types';
 import HabitCard from './HabitCard';
-import { getTaskPeriodRange, getTaskPeriodEntry, compareTaskTimes, getTaskTimeLabel } from '../utils/taskUtils';
+import { getTaskPeriodRange, getTaskPeriodEntry, compareTaskTimes, compareTaskDates, getTaskTimeLabel } from '../utils/taskUtils';
 import { formatDateStringForDisplay } from '../utils/dateUtils';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 
 const PERIODS: { value: TaskPeriod; label: string; doneLabel: string }[] = [
+  { value: 'all', label: 'All', doneLabel: 'Done' },
   { value: 'yesterday', label: 'Yesterday', doneLabel: 'Done Yesterday' },
   { value: 'today', label: 'Today', doneLabel: 'Done Today' },
   { value: 'tomorrow', label: 'Tomorrow', doneLabel: 'Done' },
@@ -76,23 +77,29 @@ export default function Tasks({ tasks, records, categories, today, weekStart, on
   const active = visible.filter(t => !entries[t.id].progress.completed || t.keepInListWhenDone ||
     (previousContext.current === context && (recent.has(t.id) || !previous.current.has(t.id))));
   const done = visible.filter(t => !active.includes(t));
+  const dateGroups = new Map<string, Task[]>();
+  if (prefs.period === 'all' && prefs.sortBy === 'time') {
+    [...active].sort((a, b) => compareTaskDates(a, b, entries)).forEach(task => {
+      const date = entries[task.id].progress.dueDate;
+      if (!dateGroups.has(date)) dateGroups.set(date, []);
+      dateGroups.get(date)!.push(task);
+    });
+  }
   const groups: { id: string; title: string; tasks: Task[] }[] = prefs.sortBy === 'time'
-    ? [{ id: 'morning', title: 'Morning', tasks: active.filter(t => t.timeOfDay === 'morning') },
+    ? prefs.period === 'all'
+      ? Array.from(dateGroups, ([date, tasks]) => ({ id: `date:${date}`, title: formatDateStringForDisplay(date, 'en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }), tasks }))
+      : [{ id: 'morning', title: 'Morning', tasks: active.filter(t => t.timeOfDay === 'morning') },
       { id: 'daytime', title: 'Daytime', tasks: active.filter(t => t.timeOfDay === 'afternoon' || t.timeOfDay === 'anytime') },
       { id: 'evening', title: 'Evening', tasks: active.filter(t => t.timeOfDay === 'evening') }]
     : [...categories.map(c => ({ id: `cat:${c.id}`, title: c.name, tasks: active.filter(t => t.categoryId === c.id) })),
       { id: 'uncategorized', title: 'Uncategorized', tasks: active.filter(t => !categories.some(c => c.id === t.categoryId)) }];
   if (done.length) groups.push({ id: 'done', title: PERIODS.find(p => p.value === prefs.period)!.doneLabel, tasks: done });
-  if (prefs.sortBy === 'time') groups.forEach(group => group.tasks.sort(compareTaskTimes));
-  const minimum = inPeriod.filter(t => t.dailyMinimum);
+  if (prefs.period === 'all') groups.forEach(group => group.tasks.sort((a, b) => compareTaskDates(a, b, entries)));
+  else if (prefs.sortBy === 'time') groups.forEach(group => group.tasks.sort(compareTaskTimes));
   const toggle = (id: string) => setPrefs(p => ({ ...p, collapsed: p.collapsed.includes(id) ? p.collapsed.filter(v => v !== id) : [...p.collapsed, id] }));
 
   return <section className="compact-workspace space-y-2 pb-4" aria-label="Tasks">
     <div className="compact-dashboard space-y-1 pb-2">
-      <div className="flex min-h-11 items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold">Tasks <span className="text-xs font-normal text-slate-500">{inPeriod.filter(t => entries[t.id].progress.completed).length}/{inPeriod.length} done</span></h1>
-        {minimum.length > 0 && <span className="flex items-center gap-1 text-xs text-amber-800"><Gem size={14} />{prefs.period === 'today' ? 'Daily Min' : 'Minimum'} {minimum.filter(t => entries[t.id].progress.completed).length}/{minimum.length}</span>}
-      </div>
       <div className="segmented-control task-period-switcher scrollbar-hide" role="group" aria-label="Task period">
         {PERIODS.map(period => <button type="button" key={period.value} aria-pressed={prefs.period === period.value} onClick={() => setPrefs(p => ({ ...p, period: period.value }))} className="active:scale-95">{period.label}</button>)}
       </div>
@@ -113,18 +120,16 @@ export default function Tasks({ tasks, records, categories, today, weekStart, on
         </button>
         {collapsed ? <button type="button" onClick={() => toggle(group.id)} aria-label={`Expand ${group.title}`} className="surface-panel w-full text-left text-xs text-slate-500 active:scale-95">{group.tasks[0].name}{group.tasks.length > 1 ? `, +${group.tasks.length - 1} more` : ''}</button>
           : <div className="grid gap-2">{group.tasks.map(task => {
-            const { progress: p, displayDate } = entries[task.id];
-            const completionLabel = p.completedOn === today ? 'Completed today' : `Completed ${dateLabel(p.completedOn || displayDate)}`;
+            const { progress: p } = entries[task.id];
             const dueLabel = task.schedule.startDate && p.dueDate
-              ? `Due ${formatDateStringForDisplay(p.dueDate, 'en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`
+              ? formatDateStringForDisplay(p.dueDate, 'en-US', { weekday: 'short', month: 'short', day: 'numeric' })
               : undefined;
             const subtitle = dueLabel ? [dueLabel, getTaskTimeLabel(task.schedule)].filter(Boolean).join(' · ') : undefined;
             return <div key={`${task.id}:${p.dueDate}`}>
               <HabitCard allowSkip={false} readOnly={readOnly} subtitle={subtitle} habit={task} category={categories.find(c => c.id === task.categoryId)} progress={p} isRunning={!readOnly && !!p.timerStartedAt}
                 onUpdate={() => {}} onToggleTimer={() => onToggleTimer(task.id, p.dueDate)} onIncrementCompletion={() => onIncrement(task.id, p.dueDate)} onDecrementCompletion={() => onDecrement(task.id, p.dueDate)} onSkip={() => {}} isSwiped={false} onSwipe={() => {}} onViewDetail={onViewDetail} />
-              {p.completed && <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-slate-500">
-                <span>{completionLabel}</span>
-                {!readOnly && <button type="button" onClick={() => onDecrement(task.id, p.dueDate)} aria-label={`Undo completion of ${task.name}`} className="min-h-11 px-2 text-xs active:scale-95">Undo</button>}
+              {p.completed && !readOnly && <div className="flex justify-end px-2 pt-1 text-slate-500">
+                <button type="button" onClick={() => onDecrement(task.id, p.dueDate)} aria-label={`Undo completion of ${task.name}`} className="min-h-11 px-2 text-xs active:scale-95">Undo</button>
               </div>}
             </div>;
           })}</div>}

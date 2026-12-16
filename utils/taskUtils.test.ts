@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Task, TaskRecords } from '../types';
-import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs, compareTaskTimes, getTaskTimeLabel, is24HourTime, formatTaskTimeInput, getTaskPeriodRange, getTaskPeriodEntry, getNextTaskOccurrence } from './taskUtils.ts';
+import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs, compareTaskTimes, compareTaskDates, getTaskTimeLabel, is24HourTime, formatTaskTimeInput, getTaskPeriodRange, getTaskPeriodEntry, getNextTaskOccurrence } from './taskUtils.ts';
 
 const task = (repeat: Task['schedule']['repeat'] = 'none', startDate = '2026-12-16'): Task => ({
   id: 'task-one', name: 'Test task', categoryId: '', icon: 'check', repetition: 'daily',
@@ -204,4 +204,41 @@ test('early completion consumes the selected future occurrence, not today’s re
   assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16')?.progress.dueDate, '2026-12-17');
   assert.equal(getTaskPeriodEntry(t, r, getTaskPeriodRange('tomorrow', '2026-12-16'), '2026-12-16')?.progress.completed, true);
   assert.equal(r[t.id]['2026-12-16'].completions, 1);
+});
+
+
+test('All has no date bounds and includes distant future and completed tasks', () => {
+  const range = getTaskPeriodRange('all', '2026-12-16');
+  assert.equal(range, null);
+  const future = task('none', '2030-07-15');
+  assert.equal(getTaskPeriodEntry(future, {}, range, '2026-12-16')?.progress.dueDate, '2030-07-15');
+  const past = task('none', '2026-01-01'); const records = complete(past, '2026-01-01', '2026-01-02');
+  assert.equal(getTaskPeriodEntry(past, records, range, '2026-12-16')?.progress.completed, true);
+  assert.equal(getTaskPeriodEntry(past, records, range, '2026-12-16')?.progress.completedOn, '2026-01-02');
+});
+test('All shows one next occurrence for recurring tasks and retains overdue progress', () => {
+  const recurring = task('monthly', '2027-02-28');
+  const entry = getTaskPeriodEntry(recurring, {}, null, '2026-12-16');
+  assert.equal(entry?.progress.dueDate, '2027-02-28');
+  const overdue = task('none', '2026-01-01');
+  const progress = { ...emptyOccurrence(overdue, '2026-01-01'), stepsCompleted: 2 };
+  const carried = getTaskPeriodEntry(overdue, { [overdue.id]: { [progress.dueDate]: progress } }, null, '2026-12-16');
+  assert.equal(carried?.progress, progress);
+  assert.equal(carried?.displayDate, '2026-12-16');
+});
+
+
+test('All chronology prioritizes occurrence date over clock time and day-period group', () => {
+  const make = (id: string, date: string, time?: string): Task => ({ ...task('none', date), id, schedule: { ...task('none', date).schedule, startTime: time } });
+  const list = [make('Next month morning', '2027-01-02', '06:00'), { ...make('Today evening', '2026-12-16', '23:00'), timeOfDay: 'evening' as const }, make('Overdue', '2026-12-01'), make('Today morning', '2026-12-16', '08:00'), make('Today untimed', '2026-12-16'), make('Today same time', '2026-12-16', '08:00')];
+  const entries = Object.fromEntries(list.map(t => [t.id, getTaskPeriodEntry(t, {}, null, '2026-12-16')!]));
+  assert.deepEqual([...list].sort((a, b) => compareTaskDates(a, b, entries)).map(t => t.id), ['Overdue', 'Today morning', 'Today same time', 'Today evening', 'Today untimed', 'Next month morning']);
+});
+test('All chronology uses next recurring occurrence rather than the schedule start', () => {
+  const repeating = { ...task('monthly', '2026-01-15'), id: 'Monthly' };
+  const once = { ...task('none', '2026-12-20'), id: 'One-time' };
+  const records = complete(repeating, '2026-12-15', '2026-12-15');
+  const entries = Object.fromEntries([repeating, once].map(t => [t.id, getTaskPeriodEntry(t, records, null, '2026-12-16')!]));
+  assert.equal(entries[repeating.id].progress.dueDate, '2027-01-15');
+  assert.ok(compareTaskDates(once, repeating, entries) < 0);
 });

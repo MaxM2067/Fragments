@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
-import { getIconById } from '../constants';
+import { getIconById, isThreeDIcon } from '../constants';
 import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Italic, List as ListIcon, ListOrdered, Calendar, Gem, RotateCcw } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
@@ -401,7 +401,7 @@ const HabitDetail: React.FC<Props> = ({
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                         <div
                             className="w-8 h-8 shrink-0 rounded-block flex items-center justify-center text-white"
-                            style={{ backgroundColor: category?.color || '#cbd5e1' }}
+                            style={{ backgroundColor: isThreeDIcon(habit.icon) ? 'transparent' : category?.color || 'var(--color-text-muted)' }}
                         >
                             {React.cloneElement(getIconById(habit.icon) as React.ReactElement, { size: 20 })}
                         </div>

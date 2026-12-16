@@ -1,0 +1,187 @@
+{
+  "repository": "https://github.com/microsoft/fluentui-emoji",
+  "commit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+  "license": "MIT",
+  "assets": [
+    {
+      "id": "3d-rocket",
+      "name": "Rocket",
+      "src": "/icons/3d/rocket.png",
+      "sourcePath": "assets/Rocket/3D/rocket_3d.png"
+    },
+    {
+      "id": "3d-target",
+      "name": "Bullseye",
+      "src": "/icons/3d/target.png",
+      "sourcePath": "assets/Bullseye/3D/bullseye_3d.png"
+    },
+    {
+      "id": "3d-gem",
+      "name": "Gem stone",
+      "src": "/icons/3d/gem.png",
+      "sourcePath": "assets/Gem stone/3D/gem_stone_3d.png"
+    },
+    {
+      "id": "3d-brain",
+      "name": "Brain",
+      "src": "/icons/3d/brain.png",
+      "sourcePath": "assets/Brain/3D/brain_3d.png"
+    },
+    {
+      "id": "3d-books",
+      "name": "Books",
+      "src": "/icons/3d/books.png",
+      "sourcePath": "assets/Books/3D/books_3d.png"
+    },
+    {
+      "id": "3d-biceps",
+      "name": "Flexed biceps",
+      "src": "/icons/3d/biceps.png",
+      "sourcePath": "assets/Flexed biceps/Default/3D/flexed_biceps_3d_default.png"
+    },
+    {
+      "id": "3d-coffee",
+      "name": "Hot beverage",
+      "src": "/icons/3d/coffee.png",
+      "sourcePath": "assets/Hot beverage/3D/hot_beverage_3d.png"
+    },
+    {
+      "id": "3d-fire",
+      "name": "Fire",
+      "src": "/icons/3d/fire.png",
+      "sourcePath": "assets/Fire/3D/fire_3d.png"
+    },
+    {
+      "id": "3d-star",
+      "name": "Star",
+      "src": "/icons/3d/star.png",
+      "sourcePath": "assets/Star/3D/star_3d.png"
+    },
+    {
+      "id": "3d-alarm",
+      "name": "Alarm clock",
+      "src": "/icons/3d/alarm.png",
+      "sourcePath": "assets/Alarm clock/3D/alarm_clock_3d.png"
+    },
+    {
+      "id": "3d-money",
+      "name": "Money bag",
+      "src": "/icons/3d/money.png",
+      "sourcePath": "assets/Money bag/3D/money_bag_3d.png"
+    },
+    {
+      "id": "3d-laptop",
+      "name": "Laptop",
+      "src": "/icons/3d/laptop.png",
+      "sourcePath": "assets/Laptop/3D/laptop_3d.png"
+    },
+    {
+      "id": "3d-party",
+      "name": "Party popper",
+      "src": "/icons/3d/party.png",
+      "sourcePath": "assets/Party popper/3D/party_popper_3d.png"
+    },
+    {
+      "id": "3d-palette",
+      "name": "Artist palette",
+      "src": "/icons/3d/palette.png",
+      "sourcePath": "assets/Artist palette/3D/artist_palette_3d.png"
+    },
+    {
+      "id": "3d-seedling",
+      "name": "Seedling",
+      "src": "/icons/3d/seedling.png",
+      "sourcePath": "assets/Seedling/3D/seedling_3d.png"
+    },
+    {
+      "id": "3d-sun",
+      "name": "Sun",
+      "src": "/icons/3d/sun.png",
+      "sourcePath": "assets/Sun/3D/sun_3d.png"
+    },
+    {
+      "id": "3d-heart",
+      "name": "Red heart",
+      "src": "/icons/3d/heart.png",
+      "sourcePath": "assets/Red heart/3D/red_heart_3d.png"
+    },
+    {
+      "id": "3d-headphones",
+      "name": "Headphone",
+      "src": "/icons/3d/headphones.png",
+      "sourcePath": "assets/Headphone/3D/headphone_3d.png"
+    },
+    {
+      "id": "3d-bicycle",
+      "name": "Bicycle",
+      "src": "/icons/3d/bicycle.png",
+      "sourcePath": "assets/Bicycle/3D/bicycle_3d.png"
+    },
+    {
+      "id": "3d-airplane",
+      "name": "Airplane",
+      "src": "/icons/3d/airplane.png",
+      "sourcePath": "assets/Airplane/3D/airplane_3d.png"
+    },
+    {
+      "id": "3d-pizza",
+      "name": "Pizza",
+      "src": "/icons/3d/pizza.png",
+      "sourcePath": "assets/Pizza/3D/pizza_3d.png"
+    },
+    {
+      "id": "3d-check",
+      "name": "Check mark button",
+      "src": "/icons/3d/check.png",
+      "sourcePath": "assets/Check mark button/3D/check_mark_button_3d.png"
+    },
+    {
+      "id": "3d-sparkles",
+      "name": "Sparkles",
+      "src": "/icons/3d/sparkles.png",
+      "sourcePath": "assets/Sparkles/3D/sparkles_3d.png"
+    },
+    {
+      "id": "3d-trophy",
+      "name": "Trophy",
+      "src": "/icons/3d/trophy.png",
+      "sourcePath": "assets/Trophy/3D/trophy_3d.png"
+    },
+    {
+      "id": "3d-backpack",
+      "name": "Backpack",
+      "src": "/icons/3d/backpack.png",
+      "sourcePath": "assets/Backpack/3D/backpack_3d.png"
+    },
+    {
+      "id": "3d-calendar",
+      "name": "Calendar",
+      "src": "/icons/3d/calendar.png",
+      "sourcePath": "assets/Calendar/3D/calendar_3d.png"
+    },
+    {
+      "id": "3d-camera",
+      "name": "Camera",
+      "src": "/icons/3d/camera.png",
+      "sourcePath": "assets/Camera/3D/camera_3d.png"
+    },
+    {
+      "id": "3d-moon",
+      "name": "Crescent moon",
+      "src": "/icons/3d/moon.png",
+      "sourcePath": "assets/Crescent moon/3D/crescent_moon_3d.png"
+    },
+    {
+      "id": "3d-gamepad",
+      "name": "Video game",
+      "src": "/icons/3d/gamepad.png",
+      "sourcePath": "assets/Video game/3D/video_game_3d.png"
+    },
+    {
+      "id": "3d-lightbulb",
+      "name": "Light bulb",
+      "src": "/icons/3d/lightbulb.png",
+      "sourcePath": "assets/Light bulb/3D/light_bulb_3d.png"
+    }
+  ]
+}

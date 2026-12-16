@@ -22,3 +22,11 @@ User requested optional 24-hour exact times and start/end ranges beside the date
 ## Requested refinement: period views and carry
 
 Add a persistent header period selector: Yesterday, Today, Tomorrow, This week, This month. Compute calendar boundaries from timezone-aware today and the week-start setting. Show one representative task card per period, preserving current-day completion before projecting future repeats. Carry incomplete one-time tasks indefinitely without rewriting their original due date or losing partial progress. Show Yesterday as read-only historical data and label completed groups by period. Bind actions to the displayed occurrence; early completion must not replay the same future repeat. Replace unfiltered Scheduled with period filtering. Validate date/year/leap boundaries, custom/monthly repeats, carry, completed history, early completion, no duplicate cards and interactive period selection.
+
+## Requested refinement: All and topmost periods
+
+Add All as an unbounded period with one representative per stored task, including far-future and completed one-time tasks. Keep category filters and occurrence actions. Move the period panel to the very top by removing the Tasks heading and summary counts. Persist All through existing task-list preferences; verify unbounded selection, past completion access and compact panel order.
+
+## Requested refinement: shared icon collections
+
+Enable icon selection in task creation/editing using the same interaction as habit settings. Extract a shared collapsible picker and provide Outline / 3D collection switches. Bundle 30 static Microsoft Fluent Emoji 3D assets and their MIT attribution locally. Use stable 3d-prefixed IDs and the shared icon resolver for all previews, lists and detail headers. Preserve chosen task icons on save; retain legacy outline IDs and task default. Verify both forms, reopen/edit state, asset validity, unique IDs, save behavior, types and build.

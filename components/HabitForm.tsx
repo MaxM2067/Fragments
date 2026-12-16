@@ -1,8 +1,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
-import { ICONS, getIconById } from '../constants';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, ChevronDown, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, Trash2 } from 'lucide-react';
+import { ICONS } from '../constants';
+import IconPicker from './IconPicker';
+import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, Trash2 } from 'lucide-react';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 
 interface Props {
@@ -34,8 +35,7 @@ const HabitForm: React.FC<Props> = ({
   const [description, setDescription] = useState(initialHabit?.description || '');
   const [categoryId, setCategoryId] = useState(initialHabit?.categoryId || categories[0]?.id || '');
   const [habitType, setHabitType] = useState<HabitType>(initialHabit?.habitType || 'standard');
-  const [icon, setIcon] = useState(initialHabit?.icon || ICONS[0].id);
-  const [showIcons, setShowIcons] = useState(false);
+  const [icon, setIcon] = useState(initialHabit?.icon || (taskMode ? 'task' : ICONS[0].id));
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(initialHabit?.timeOfDay || 'anytime');
   const [stepType, setStepType] = useState<StepType>(initialHabit?.stepType || 'single');
   const [goalFormat, setGoalFormat] = useState<GoalFormat>(initialHabit?.goalFormat || 'times');
@@ -199,42 +199,7 @@ const HabitForm: React.FC<Props> = ({
             </select>
           </div>
 
-          {/* Icon — collapsible */}
-          {!taskMode && <div>
-            <button type="button" onClick={() => setShowIcons(!showIcons)}
-              className="flex items-center justify-between w-full py-2"
-            >
-              <div className="flex items-center gap-2">
-                <span className={labelClass}>Icon</span>
-                <div className="w-8 h-8 rounded-block bg-emerald-50 flex items-center justify-center text-emerald-700">
-                  {React.cloneElement(getIconById(icon) as React.ReactElement, { size: 18 })}
-                </div>
-              </div>
-              <div style={{ transform: showIcons ? 'rotate(180deg)' : undefined }}>
-                <ChevronDown size={16} className="text-slate-300" />
-              </div>
-            </button>
-
-              {showIcons && (
-                <div
-                  className="overflow-hidden"
-                >
-                  <div className="grid grid-cols-6 gap-2 pt-2 max-h-[180px] overflow-y-auto">
-                    {ICONS.map(i => (
-                      <button key={i.id} type="button"
-                        onClick={() => { setIcon(i.id); setShowIcons(false); }}
-                        className={`p-2.5 rounded-block flex items-center justify-center transition-colors ${icon === i.id
-                          ? 'bg-indigo-100 text-emerald-700 '
-                          : 'bg-slate-50 text-slate-300 hover:bg-slate-50'}`}
-                      >
-                        {React.cloneElement(i.component as React.ReactElement, { size: 20 })}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-          </div>}
+          <IconPicker value={icon} onChange={setIcon} />
 
           {/* Main Habit Toggle */}
           {!taskMode && <button type="button" disabled={isMainDisabled && !isMain} aria-pressed={isMain} onClick={() => setIsMain(!isMain)}

@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { THREE_D_ICON_ASSETS } from './iconAssets';
 import {
   Dumbbell, Heart, Brain, Wallet, Sparkles,
   Coffee, Book, Droplets, Moon, Sun,
@@ -78,11 +79,23 @@ export const ICONS = [
   { id: 'globe', component: <Globe /> },
   { id: 'apple', component: <Apple /> },
   { id: 'salad', component: <Salad /> },
+  { id: 'task', component: <ListTodo /> },
 ];
+
+const ThreeDIcon: React.FC<{ src: string; size?: number }> = ({ src, size = 28 }) => (
+  <img src={src} alt="" aria-hidden="true" draggable={false} loading="lazy" decoding="async"
+    width={Math.max(28, size)} height={Math.max(28, size)} style={{ objectFit: 'contain', flexShrink: 0 }} />
+);
+
+export const THREE_D_ICONS = THREE_D_ICON_ASSETS.map(asset => ({
+  id: asset.id, name: asset.name, component: <ThreeDIcon src={asset.src} />,
+}));
+
+export const isThreeDIcon = (id: string) => THREE_D_ICON_ASSETS.some(icon => icon.id === id);
 
 export const getIconById = (id: string) => {
   if (id === 'task') return <ListTodo />;
-  return ICONS.find(icon => icon.id === id)?.component || <Sparkles />;
+  return ICONS.find(icon => icon.id === id)?.component || THREE_D_ICONS.find(icon => icon.id === id)?.component || <Sparkles />;
 };
 
 /** Maximum timer duration in seconds (2 hours). Timer auto-stops after this. */

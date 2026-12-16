@@ -42,7 +42,7 @@ const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave,
     </>}
   </section>;
   return <HabitForm taskMode scheduleFields={fields} habits={[]} categories={categories} initialHabit={task}
-    onCancel={onCancel} onDelete={onDelete} onSave={habit => onSave({ ...habit, id: task?.id || `task-${crypto.randomUUID()}`, icon: 'task', habitType: 'standard', isMain: false, schedule })} />;
+    onCancel={onCancel} onDelete={onDelete} onSave={habit => onSave({ ...habit, id: task?.id || `task-${crypto.randomUUID()}`, habitType: 'standard', isMain: false, schedule })} />;
 }
 
 export default TaskForm;

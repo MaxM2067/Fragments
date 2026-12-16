@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
 import HabitCard from './HabitCard';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { getIconById } from '../constants';
+import { getIconById, isThreeDIcon } from '../constants';
 
 interface HabitGroupProps {
     title: string;
@@ -113,7 +113,7 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                             <div className="habit-stack-content">
                                 <div
                                     className="habit-stack-icon"
-                                    style={{ backgroundColor: firstCategory?.color || '#cbd5e1' }}
+                                    style={{ backgroundColor: isThreeDIcon(firstHabit.icon) ? 'transparent' : firstCategory?.color || 'var(--color-text-muted)' }}
                                 >
                                     {React.cloneElement(getIconById(firstHabit.icon) as React.ReactElement, { size: 22 })}
                                 </div>
