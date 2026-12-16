@@ -500,17 +500,14 @@ const App: React.FC = () => {
     setView('habits');
   };
 
-  const startEditing = (id: string) => {
-    setEditingHabitId(id);
-    setView('add-habit');
-  };
-
   const handleViewDetail = (id: string) => {
     setViewingHabitId(id);
     setView('habit-detail');
   };
 
   const deleteHabit = (id: string) => {
+    const habit = habits.find(item => item.id === id);
+    if (!habit || !window.confirm(`Delete “${habit.name}”? This cannot be undone.`)) return;
     setHabits(prev => prev.filter(h => h.id !== id));
     setActiveTimers(prev => {
       if (!prev[id]) return prev;
@@ -518,6 +515,9 @@ const App: React.FC = () => {
       saveActiveTimers(rest);
       return rest;
     });
+    setEditingHabitId(null);
+    setViewingHabitId(null);
+    setView('habits');
   };
 
   const handleResetDayCounter = (id: string) => {
@@ -559,9 +559,6 @@ const App: React.FC = () => {
           <Settings
             categories={categories}
             setCategories={setCategories}
-            habits={habits}
-            onDeleteHabit={deleteHabit}
-            onEditHabit={startEditing}
             userTimezone={userTimezone}
             setUserTimezone={setUserTimezone}
             userWeekStart={userWeekStart}
@@ -578,6 +575,7 @@ const App: React.FC = () => {
             initialHabit={habits.find(h => h.id === editingHabitId)}
             isSkipped={editingHabitId ? !!currentLog.progress[editingHabitId]?.skipped : false}
             onToggleSkip={handleSkipHabit}
+            onDelete={deleteHabit}
           />
         );
       case 'habit-detail':

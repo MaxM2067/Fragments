@@ -270,7 +270,7 @@ const HabitList: React.FC<Props> = ({
         <button
           onClick={() => setSortBy(sortBy === 'time' ? 'category' : 'time')}
           aria-label={`Group by ${sortBy === 'time' ? 'category' : 'time'}`}
-          className="flex items-center gap-1.5 px-3 py-2 bg-white/20 backdrop-blur-sm rounded-block text-[11px] font-bold border border-white/20 whitespace-nowrap active:scale-95 transition-transform text-white shadow-block"
+          className="habit-filter-button flex items-center gap-1.5 active:scale-95"
         >
           {sortBy === 'time' ? <Clock size={14} /> : <LayoutGrid size={14} />}
           By {sortBy === 'time' ? 'Time' : 'Cat'}
@@ -281,9 +281,7 @@ const HabitList: React.FC<Props> = ({
         <button
           onClick={() => setFilterCategoryId('all')}
           aria-pressed={filterCategoryId === 'all'}
-          className={`px-4 py-2 rounded-block text-[11px] font-black capitalize whitespace-nowrap border transition-all ${filterCategoryId === 'all'
-            ? 'bg-white/30 text-white border-white/30'
-            : 'bg-transparent text-white/50 border-white/10'}`}
+          className="habit-filter-button active:scale-95"
         >
           All
         </button>
@@ -291,9 +289,7 @@ const HabitList: React.FC<Props> = ({
         <button
           onClick={() => setFilterCategoryId('daily-minimum')}
           aria-pressed={filterCategoryId === 'daily-minimum'}
-          className={`px-4 py-2 rounded-block text-[11px] font-black capitalize whitespace-nowrap border transition-all flex items-center gap-1.5 ${filterCategoryId === 'daily-minimum'
-            ? 'bg-amber-400 text-white border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
-            : 'bg-white/15 text-white/50 border-white/10'}`}
+          className="habit-filter-button flex items-center gap-1.5 active:scale-95"
         >
           <Gem size={14} fill={filterCategoryId === 'daily-minimum' ? "currentColor" : "none"} />
           Daily Min
@@ -304,9 +300,7 @@ const HabitList: React.FC<Props> = ({
             key={cat.id}
             onClick={() => setFilterCategoryId(cat.id)}
             aria-pressed={filterCategoryId === cat.id}
-            className={`px-4 py-2 rounded-block text-[11px] font-black capitalize whitespace-nowrap border transition-all ${filterCategoryId === cat.id
-              ? 'bg-white/30 text-white border-white/30'
-              : 'bg-transparent text-white/50 border-white/10'}`}
+            className="habit-filter-button active:scale-95"
           >
             {cat.name}
           </button>

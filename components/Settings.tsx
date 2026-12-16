@@ -1,16 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Category, Habit } from '../types';
-import { Trash2, Plus, Palette, Edit2, Globe, ChevronDown, GripVertical, Download, Upload } from 'lucide-react';
-import { Reorder } from 'framer-motion';
+import { Category } from '../types';
+import { Trash2, Plus, Globe, ChevronDown, GripVertical, Download, Upload } from 'lucide-react';
+import { Reorder, useDragControls } from 'framer-motion';
 import { getTimezoneLabel, getTimezoneOffset, getTimeInTimezone } from '../utils/dateUtils';
 import { applyBackup, buildBackup, parseBackup } from '../utils/backup';
 
 interface Props {
   categories: Category[];
   setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
-  habits: Habit[];
-  onDeleteHabit: (id: string) => void;
-  onEditHabit: (id: string) => void;
   userTimezone: string;
   setUserTimezone: (tz: string) => void;
   userWeekStart: 'monday' | 'sunday';
@@ -29,7 +26,26 @@ const COZY_PALETTE = [
   '#2DD4BF', // teal
 ];
 
-const Settings: React.FC<Props> = ({ categories, setCategories, habits, onDeleteHabit, onEditHabit, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart }) => {
+interface CategorySettingsItemProps {
+  category: Category;
+  children: (controls: ReturnType<typeof useDragControls>) => React.ReactNode;
+}
+
+const CategorySettingsItem: React.FC<CategorySettingsItemProps> = ({ category, children }) => {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item
+      value={category}
+      dragListener={false}
+      dragControls={controls}
+      className="rounded-block bg-slate-50 border border-[var(--color-border)]"
+    >
+      {children(controls)}
+    </Reorder.Item>
+  );
+};
+
+const Settings: React.FC<Props> = ({ categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart }) => {
   const [newCatName, setNewCatName] = useState('');
   const [editingColorId, setEditingColorId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(() => getTimeInTimezone(userTimezone));
@@ -147,50 +163,49 @@ const Settings: React.FC<Props> = ({ categories, setCategories, habits, onDelete
             </button>
           </div>
 
-          <Reorder.Group axis="y" values={categories} onReorder={setCategories} className="space-y-3">
+          <Reorder.Group axis="y" values={categories} onReorder={setCategories} className="space-y-1">
             {categories.map(cat => (
-              <Reorder.Item
-                key={cat.id}
-                value={cat}
-                className="rounded-block bg-slate-50 border border-[var(--color-border)] overflow-hidden transition-colors duration-100"
-              >
-                <div className="p-3 flex items-center gap-2">
-                  <div className="cursor-grab active:cursor-grabbing p-1 text-slate-300 hover:text-emerald-700 transition-colors shrink-0">
-                    <GripVertical size={20} strokeWidth={3} />
-                  </div>
+              <CategorySettingsItem key={cat.id} category={cat}>
+                {controls => (
+                  <>
+                    <div className="category-settings-row">
+                      <button
+                        type="button"
+                        aria-label={`Drag to reorder ${cat.name}`}
+                        onPointerDown={event => controls.start(event)}
+                        className="category-drag-handle flex items-center justify-center cursor-grab active:cursor-grabbing text-slate-500 shrink-0"
+                      >
+                        <GripVertical size={16} />
+                      </button>
 
-                  <button
-                    aria-label={`Choose color for ${cat.name}`}
-                    aria-expanded={editingColorId === cat.id}
-                    onClick={() => setEditingColorId(editingColorId === cat.id ? null : cat.id)}
-                    className="relative w-11 h-11 rounded-block overflow-hidden shrink-0 border border-white transition-transform active:scale-95"
-                    style={{ backgroundColor: cat.color }}
-                  >
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/5 opacity-0 hover:opacity-100 transition-opacity">
-                      <Palette size={14} className="text-white" />
+                      <button
+                        aria-label={`Choose color for ${cat.name}`}
+                        aria-expanded={editingColorId === cat.id}
+                        onClick={() => setEditingColorId(editingColorId === cat.id ? null : cat.id)}
+                        className="w-11 h-11 flex items-center justify-center rounded-block shrink-0 active:scale-95"
+                      >
+                        <span className="w-5 h-5 rounded-full" style={{ backgroundColor: cat.color }} />
+                      </button>
+
+                      <input
+                        type="text"
+                        aria-label="Category name"
+                        value={cat.name}
+                        onChange={e => updateName(cat.id, e.target.value)}
+                        className="flex-1 bg-transparent border-none outline-none font-semibold text-sm min-w-0"
+                      />
+
+                      <div className="flex items-center">
+                        <button
+                          aria-label={`Delete ${cat.name} category`}
+                          disabled={categories.length <= 1}
+                          onClick={() => deleteCategory(cat.id)}
+                          className="text-slate-500 hover:text-rose-600 p-2 transition-colors active:scale-95"
+                        >
+                          <Trash2 size={20} />
+                        </button>
+                      </div>
                     </div>
-                  </button>
-
-                  <input
-                    type="text"
-                    aria-label="Category name"
-                    value={cat.name}
-                    onChange={e => updateName(cat.id, e.target.value)}
-                    className="flex-1 bg-transparent border-none outline-none font-semibold text-sm min-w-0"
-                  />
-
-                  <div className="flex items-center">
-
-                    <button
-                      aria-label={`Delete ${cat.name} category`}
-                      disabled={categories.length <= 1}
-                      onClick={() => deleteCategory(cat.id)}
-                      className="text-slate-500 hover:text-rose-600 p-2 transition-colors active:scale-95"
-                    >
-                      <Trash2 size={20} />
-                    </button>
-                  </div>
-                </div>
 
                   {editingColorId === cat.id && (
                     <div
@@ -224,47 +239,11 @@ const Settings: React.FC<Props> = ({ categories, setCategories, habits, onDelete
                     </div>
                   )}
 
-              </Reorder.Item>
+                  </>
+                )}
+              </CategorySettingsItem>
             ))}
           </Reorder.Group>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide px-2">Active Habits ({habits.length})</h3>
-        <div className="space-y-2">
-          {habits.map(habit => (
-            <div key={habit.id} className="surface-panel flex items-center justify-between group">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div
-                  className="w-8 h-8 rounded-block flex items-center justify-center text-white shrink-0"
-                  style={{ backgroundColor: categories.find(c => c.id === habit.categoryId)?.color || '#cbd5e1' }}
-                >
-                  <Palette size={20} />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-semibold text-base text-cozy-text leading-tight truncate">{habit.name}</h4>
-                  <p className="text-[10px] text-slate-500 uppercase tracking-wide font-semibold mt-0.5">{habit.timeOfDay}</p>
-                </div>
-              </div>
-              <div className="flex gap-1 ml-2">
-                <button
-                  aria-label={`Edit ${habit.name}`}
-                  onClick={() => onEditHabit(habit.id)}
-                  className="p-2.5 text-emerald-700 hover:bg-emerald-50 rounded-block transition-colors active:scale-95"
-                >
-                  <Edit2 size={18} strokeWidth={3} />
-                </button>
-                <button
-                  aria-label={`Delete ${habit.name}`}
-                  onClick={() => onDeleteHabit(habit.id)}
-                  className="p-2.5 text-rose-500 hover:text-rose-600 rounded-block transition-colors active:scale-95"
-                >
-                  <Trash2 size={18} strokeWidth={3} />
-                </button>
-              </div>
-            </div>
-          ))}
         </div>
       </div>
 

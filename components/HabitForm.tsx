@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS, getIconById } from '../constants';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, ChevronDown, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered } from 'lucide-react';
+import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, ChevronDown, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, Trash2 } from 'lucide-react';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
   initialHabit?: Habit;
   isSkipped?: boolean;
   onToggleSkip?: (habitId: string) => void;
+  onDelete?: (habitId: string) => void;
 }
 
 const HabitForm: React.FC<Props> = ({
@@ -22,7 +23,8 @@ const HabitForm: React.FC<Props> = ({
   onCancel,
   initialHabit,
   isSkipped,
-  onToggleSkip
+  onToggleSkip,
+  onDelete
 }) => {
   const [name, setName] = useState(initialHabit?.name || '');
   const [description, setDescription] = useState(initialHabit?.description || '');
@@ -126,7 +128,7 @@ const HabitForm: React.FC<Props> = ({
           </button>
           <h2 className="text-base font-semibold text-cozy-text tracking-tight">{isEditing ? 'Edit Habit' : 'New Habit'}</h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="form-header-actions flex items-center gap-2">
           {isEditing && onToggleSkip && (
             <button
               type="button"
@@ -138,7 +140,7 @@ const HabitForm: React.FC<Props> = ({
                 : 'bg-white text-slate-400 border-slate-100 hover:border-slate-200'}`}
             >
               <Minus size={14} className={isSkipped ? 'text-white' : 'text-slate-300'} />
-              <span className="form-skip-label">{isSkipped ? 'Skipped' : 'Skip Day'}</span>
+              <span className="form-skip-label">{isSkipped ? 'Skipped today' : 'Skip today'}</span>
             </button>
           )}
           <button
@@ -479,6 +481,18 @@ const HabitForm: React.FC<Props> = ({
           )}
         </div>
       </form>
+      {isEditing && onDelete && (
+        <section className="mt-6 border-t border-[var(--color-border)] pt-4 pb-6" aria-label="Delete habit">
+          <button
+            type="button"
+            onClick={() => onDelete(initialHabit.id)}
+            className="flex items-center justify-center gap-2 w-full rounded-block border border-rose-200 px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 active:scale-95"
+          >
+            <Trash2 size={16} />
+            Delete habit
+          </button>
+        </section>
+      )}
     </div>
   );
 };

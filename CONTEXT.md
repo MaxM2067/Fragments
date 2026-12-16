@@ -113,3 +113,10 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - Habit Form and Settings use matching panels and controls. Preserve category drag reordering, note templates, backup import/export, timezone and week-start preferences.
 - Tasks replaces Mood in navigation and `ViewState`. It is a placeholder only; task behavior is deferred to a separate request. Mood UI, its summary metric and chart are removed. Historical `DailyLog.mood` values remain for backup compatibility.
 - No decorative Framer Motion transitions in details, forms or settings. Recharts animations are disabled for the existing charts.
+
+## Settings and habit controls
+- Settings contains compact category management, timezone/week preferences and backup controls. It does not duplicate the habit list.
+- Category rows are about 48px tall with 4px gaps; drag starts only from the grip handle, keeping name/color/delete controls independent.
+- Delete Habit is at the bottom of the edit form (hidden during creation), with a named confirmation. Confirmed deletion stops any active timer and returns to Habits. Historical logs/notes retain existing deletion semantics.
+- The edit header always shows “Skip today” / “Skipped today”, including narrow screens; header actions wrap if needed.
+- Habit category filters never shrink: each has intrinsic content width, and overflow scrolls horizontally so labels and selection backgrounds stay aligned.

@@ -395,6 +395,11 @@
 }
 .dashboard-details strong { color: var(--color-text); }
 .habit-filters button {
+    flex: 0 0 auto;
+    width: max-content;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    border: 1px solid transparent;
     min-height: 44px;
     padding: 0.375rem 0.625rem;
     border-radius: var(--radius-button);
@@ -510,8 +515,19 @@
     white-space: nowrap;
 }
 @media (max-width: 420px) {
-    .form-skip-label { display: none; }
     .form-header { flex-wrap: wrap; }
     .form-header > :last-child { margin-left: auto; }
     .detail-header .header-identity > div > div { display: none; }
 }
+
+/* Compact category sorting: 48px rows, drag restricted to the handle. */
+.category-settings-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 46px;
+    padding: 0 0.125rem;
+}
+.category-drag-handle { touch-action: none; }
+.form-header-actions { flex-shrink: 0; }
+.form-skip-label { white-space: nowrap; }

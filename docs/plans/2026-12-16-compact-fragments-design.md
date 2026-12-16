@@ -26,3 +26,13 @@ Apply the existing compact visual language throughout the app: neutral backgroun
 - Replace Mood navigation with Tasks and a placeholder. Remove Mood metrics/charts but retain historical mood data in logs and backups. Task functionality will be specified separately.
 
 Validation: TypeScript and production build pass. Thirteen server-rendered scenarios cover standard/timer/multistep/money/day-counter cards, hidden/revealed skip controls, details, form variants, settings/backup controls, statistics and Tasks navigation. This checks component output, not browser interactions or visual fit. Browser visual checking remains unavailable after local-preview access was declined.
+
+## Settings refinements
+
+- Category rows reduced to approximately 48px, with 4px spacing and an explicit touch drag handle. Editing names and colors does not start a reorder gesture.
+- Remove the duplicate Active Habits section from Settings.
+- Move Delete Habit to the bottom of the edit form, below the form fields, and require a confirmation naming the habit. Cancel leaves state untouched; confirmation removes the habit and active timer, clears edit/detail selection, and returns to Habits. Creation does not show deletion.
+- Keep Skip today / Skipped today labels visible on all viewport widths, wrapping header actions when necessary.
+- Category filter buttons have intrinsic width and cannot shrink; their background spans the full label while the toolbar scrolls horizontally.
+
+Validation: typecheck/build and diff whitespace check passed. Targeted checks verified delete cancellation/removal/timer cleanup/navigation; server-rendered creation/edit/settings screens; CSS declarations for filter sizing, category row height and visible skip label. Visual browser checking remains unavailable.
