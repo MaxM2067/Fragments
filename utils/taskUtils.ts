@@ -1,4 +1,29 @@
-import type { DailyLog, Task, TaskOccurrence, TaskRecords } from '../types';
+import type { DailyLog, Task, TaskOccurrence, TaskRecords, TaskSchedule } from '../types';
+
+export const is24HourTime = (value: string | undefined): value is string =>
+  typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+/** Format a clock draft while keeping the caret beside the digit being edited. */
+export const formatTaskTimeInput = (raw: string, cursor = raw.length) => {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  const value = digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+  const beforeCursor = Math.min(raw.slice(0, cursor).replace(/\D/g, '').length, digits.length);
+  const caret = beforeCursor + (beforeCursor > 2 ? 1 : 0);
+  return { value, caret };
+};
+
+/** Compare local clock values without applying the app or host timezone. Untimed tasks go last. */
+export const compareTaskTimes = (a: Task, b: Task): number => {
+  const minutes = (time: string | undefined) => is24HourTime(time)
+    ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : 24 * 60;
+  return minutes(a.schedule.startTime) - minutes(b.schedule.startTime);
+};
+
+export const getTaskTimeLabel = (schedule: TaskSchedule): string | undefined => {
+  if (!is24HourTime(schedule.startTime)) return undefined;
+  if (!is24HourTime(schedule.endTime)) return schedule.startTime;
+  return `${schedule.startTime}–${schedule.endTime}${schedule.endTime < schedule.startTime ? ' (+1 day)' : ''}`;
+};
 
 // Calendar arithmetic only: UTC components avoid DST and host-timezone shifts.
 const calendarDate = (value: string) => {

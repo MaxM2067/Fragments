@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Task, TaskRecords } from '../types';
-import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs } from './taskUtils.ts';
+import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs, compareTaskTimes, getTaskTimeLabel, is24HourTime, formatTaskTimeInput } from './taskUtils.ts';
 
 const task = (repeat: Task['schedule']['repeat'] = 'none', startDate = '2026-12-16'): Task => ({
   id: 'task-one', name: 'Test task', categoryId: '', icon: 'check', repetition: 'daily',
@@ -88,4 +88,43 @@ test('task detail history uses actual completion date', () => {
   const t = task(); const logs = taskRecordsToLogs(complete(t, '2026-12-16', '2026-12-20'));
   assert.equal(logs['2026-12-16'], undefined);
   assert.equal(logs['2026-12-20'].progress[t.id].completed, true);
+});
+
+test('local 24-hour time accepts midnight and late evening and rejects AM/PM or invalid values', () => {
+  for (const time of ['00:00', '09:05', '12:55', '23:59']) assert.equal(is24HourTime(time), true);
+  for (const time of [undefined, '', '9:05', '24:00', '12:60', '12:55 PM', '12:55:00']) assert.equal(is24HourTime(time), false);
+});
+test('task time labels preserve the device clock and both interval endpoints', () => {
+  const schedule = task().schedule;
+  assert.equal(getTaskTimeLabel(schedule), undefined);
+  assert.equal(getTaskTimeLabel({ ...schedule, startTime: '12:55' }), '12:55');
+  assert.equal(getTaskTimeLabel({ ...schedule, startTime: '12:55', endTime: '14:10' }), '12:55–14:10');
+  assert.equal(getTaskTimeLabel({ ...schedule, startTime: '23:30', endTime: '00:15' }), '23:30–00:15 (+1 day)');
+});
+test('time sorting uses interval start, places untimed tasks last, and preserves ties', () => {
+  const at = (name: string, startTime?: string, endTime?: string): Task => ({ ...task(), name, schedule: { ...task().schedule, startTime, endTime } });
+  const list = [at('Untimed A'), at('Afternoon', '12:55'), at('Early range', '08:00', '18:00'), at('Midnight', '00:00'), at('Same time', '08:00'), at('Untimed B')];
+  assert.deepEqual([...list].sort(compareTaskTimes).map(t => t.name), ['Midnight', 'Early range', 'Same time', 'Afternoon', 'Untimed A', 'Untimed B']);
+  assert.equal(list[0].name, 'Untimed A');
+});
+test('precise clock time is independent of day group and repeat calendar', () => {
+  const original = task('weekly');
+  const timed: Task = { ...original, timeOfDay: 'evening', schedule: { ...original.schedule, startTime: '12:55', endTime: '13:10' } };
+  assert.equal(nextTaskDate(timed, '2026-12-17'), nextTaskDate(original, '2026-12-17'));
+  assert.equal(timed.timeOfDay, 'evening');
+  assert.equal(getTaskOccurrence(timed, {}, '2026-12-16')?.dueDate, '2026-12-16');
+});
+
+test('clock input inserts a colon while typing and accepts pasted formatted times', () => {
+  for (const [raw, expected] of [['', ''], ['1', '1'], ['12', '12'], ['125', '12:5'], ['1255', '12:55'], ['12:55', '12:55'], ['0000', '00:00'], ['2359', '23:59']]) {
+    assert.equal(formatTaskTimeInput(raw).value, expected);
+  }
+});
+test('clock editing keeps the caret beside edits and allows deleting the separator', () => {
+  assert.deepEqual(formatTaskTimeInput('1255', 2), { value: '12:55', caret: 2 });
+  assert.deepEqual(formatTaskTimeInput('12:5', 4), { value: '12:5', caret: 4 });
+  assert.deepEqual(formatTaskTimeInput('1:55', 1), { value: '15:5', caret: 1 });
+  assert.equal(formatTaskTimeInput('12:').value, '12');
+  assert.equal(formatTaskTimeInput('12:551').value, '12:55');
+  assert.equal(is24HourTime(formatTaskTimeInput('2460').value), false);
 });

@@ -57,6 +57,8 @@ export interface DailyLog {
 
 export interface TaskSchedule {
   startDate: string;
+  startTime?: string; // HH:mm, device-local wall time (no UTC conversion)
+  endTime?: string; // Optional interval end, same local clock
   repeat: 'none' | 'daily' | 'weekly' | 'monthly' | 'custom';
   weekdays: number[]; // Sunday = 0
 }

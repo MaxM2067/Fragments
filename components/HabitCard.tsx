@@ -8,6 +8,7 @@ import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
 
 interface Props {
   allowSkip?: boolean;
+  subtitle?: string;
   habit: Habit;
   category?: Category;
   progress?: DailyProgress;
@@ -109,6 +110,7 @@ const CircularProgress: React.FC<{
 
 const HabitCard: React.FC<Props> = ({
   allowSkip = true,
+  subtitle,
   habit,
   category,
   progress,
@@ -330,6 +332,7 @@ const HabitCard: React.FC<Props> = ({
             >
               {habit.name}
             </div>
+            {subtitle && <div className="mt-0.5 text-[11px] leading-tight tabular-nums text-slate-500">{subtitle}</div>}
             {isDayCounter && habit.dayCounterGoalDays && !isDayCounterGoalReached ? (
               <div className="flex items-center gap-2 mt-0.5 overflow-hidden text-[11px] font-black tabular-nums text-slate-400 shrink-0">
                 Goal: {habit.dayCounterGoalDays} days

@@ -266,17 +266,15 @@ const HabitList: React.FC<Props> = ({
       />
 
       {/* Filter & Sort Bar — transparent, no background plate */}
-      <div className="habit-filters relative z-10 flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1">
+      <div className="habit-filters relative z-10 flex items-center gap-0.5 overflow-x-auto scrollbar-hide py-1">
         <button
           onClick={() => setSortBy(sortBy === 'time' ? 'category' : 'time')}
           aria-label={`Group by ${sortBy === 'time' ? 'category' : 'time'}`}
-          className="habit-filter-button flex items-center gap-1.5 active:scale-95"
+          title={`Grouped by ${sortBy === 'time' ? 'time' : 'category'}. Switch grouping`}
+          className="habit-filter-button habit-grouping-button flex items-center justify-center active:scale-95"
         >
           {sortBy === 'time' ? <Clock size={14} /> : <LayoutGrid size={14} />}
-          By {sortBy === 'time' ? 'Time' : 'Cat'}
         </button>
-
-        <div className="h-5 w-px bg-white/20 mx-0.5 shrink-0" />
 
         <button
           onClick={() => setFilterCategoryId('all')}
@@ -289,7 +287,7 @@ const HabitList: React.FC<Props> = ({
         <button
           onClick={() => setFilterCategoryId('daily-minimum')}
           aria-pressed={filterCategoryId === 'daily-minimum'}
-          className="habit-filter-button flex items-center gap-1.5 active:scale-95"
+          className="habit-filter-button flex items-center gap-1 active:scale-95"
         >
           <Gem size={14} fill={filterCategoryId === 'daily-minimum' ? "currentColor" : "none"} />
           Daily Min

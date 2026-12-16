@@ -14,3 +14,7 @@ Implementation sequence:
 3. Share form fields, add schedule controls and separate category managers.
 4. Wire navigation, task list, occurrence actions, timers and details.
 5. Check types/build, run recurrence tests and inspect mobile UI.
+
+## Requested refinement: exact local time and compact filters
+
+User requested optional 24-hour exact times and start/end ranges beside the date, shown beneath task names. Preserve day-period assignments. Store wall-clock HH:mm without timezone conversions; sort time groups by start time with untimed tasks last and stable ties. End before start denotes the following day. Keep date recurrence behavior. Compact both task and habit category filters; icon-only grouping control retains accessible labels. Verify clock validation, labels, stable sorting, unchanged recurrence, types and build.

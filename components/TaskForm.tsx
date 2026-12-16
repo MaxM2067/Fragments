@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Category, Task, TaskSchedule } from '../types';
 import HabitForm from './HabitForm';
+import TaskTimeFields from './TaskTimeFields';
 import { weekdayOf } from '../utils/taskUtils';
 
 interface Props {
@@ -19,6 +20,7 @@ const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave,
         onChange={e => setSchedule({ ...schedule, startDate: e.target.value })}
         className="block min-h-11 w-full min-w-0 rounded-block border border-[var(--color-border)] bg-white px-3 py-2" />
     </label>
+    <TaskTimeFields schedule={schedule} onChange={setSchedule} />
     <div className="segmented-control flex" aria-label="Task repetition">
       <button type="button" aria-pressed={!repeating} onClick={() => { if (repeating) setLastRepeat(schedule.repeat); setSchedule({ ...schedule, repeat: 'none' }); }} className="flex-1 min-h-11 px-3 active:scale-95">One-time</button>
       <button type="button" aria-pressed={repeating} onClick={() => setSchedule({ ...schedule, repeat: lastRepeat })} className="flex-1 min-h-11 px-3 active:scale-95">Repeating</button>

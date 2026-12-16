@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Clock, Gem, LayoutGrid, ListTodo } from 'lucide-react';
 import type { Category, Task, TaskRecords, TaskOccurrence } from '../types';
 import HabitCard from './HabitCard';
-import { getTaskOccurrence, nextTaskDate } from '../utils/taskUtils';
+import { getTaskOccurrence, nextTaskDate, compareTaskTimes, getTaskTimeLabel } from '../utils/taskUtils';
 import { formatDateStringForDisplay } from '../utils/dateUtils';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 
@@ -61,6 +61,7 @@ export default function Tasks({ tasks, records, categories, today, onIncrement, 
     : [...categories.map(c => ({ id: `cat:${c.id}`, title: c.name, tasks: active.filter(t => t.categoryId === c.id) })),
       { id: 'uncategorized', title: 'Uncategorized', tasks: active.filter(t => !categories.some(c => c.id === t.categoryId)) }];
   if (done.length) groups.push({ id: 'done', title: 'Done Today', tasks: done });
+  if (prefs.sortBy === 'time') groups.forEach(group => group.tasks.sort(compareTaskTimes));
   const dueTasks = tasks.filter(t => occurrences[t.id]);
   const scheduled = tasks.flatMap(task => {
     if (occurrences[task.id]) return [];
@@ -68,12 +69,13 @@ export default function Tasks({ tasks, records, categories, today, onIncrement, 
     if (!futureDate || futureDate <= today || (filter !== 'all' && (filter === 'minimum' ? !task.dailyMinimum : task.categoryId !== filter))) return [];
     return [{ task, dueDate: futureDate }];
   });
+  if (prefs.sortBy === 'time') scheduled.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || compareTaskTimes(a.task, b.task));
   const minimum = dueTasks.filter(t => t.dailyMinimum);
   const toggle = (id: string) => setPrefs(p => ({ ...p, collapsed: p.collapsed.includes(id) ? p.collapsed.filter(v => v !== id) : [...p.collapsed, id] }));
   const scheduledSection = <>
     {scheduled.length > 0 && <div className="habit-group-container">
       <button type="button" aria-expanded={!prefs.collapsed.includes('scheduled')} onClick={() => toggle('scheduled')} className="habit-group-header w-full text-left active:scale-95"><span className="habit-group-title">Scheduled</span><span className="habit-group-line" /><span className="text-xs text-slate-500">{scheduled.length}</span>{prefs.collapsed.includes('scheduled') ? <ChevronDown size={16} /> : <ChevronUp size={16} />}</button>
-      {!prefs.collapsed.includes('scheduled') && <div className="grid gap-2">{scheduled.map(({ task, dueDate }) => <button type="button" key={task.id} onClick={() => onViewDetail(task.id)} className="surface-panel w-full text-left active:scale-95"><span className="block text-sm font-semibold">{task.name}</span><span className="text-xs text-slate-500">{formatDateStringForDisplay(dueDate, 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span></button>)}</div>}
+      {!prefs.collapsed.includes('scheduled') && <div className="grid gap-2">{scheduled.map(({ task, dueDate }) => <button type="button" key={task.id} onClick={() => onViewDetail(task.id)} className="surface-panel w-full text-left active:scale-95"><span className="block text-sm font-semibold">{task.name}</span>{getTaskTimeLabel(task.schedule) && <span className="block text-[11px] tabular-nums text-slate-500">{getTaskTimeLabel(task.schedule)}</span>}<span className="text-xs text-slate-500">{formatDateStringForDisplay(dueDate, 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span></button>)}</div>}
     </div>}
   </>;
   return <section className="compact-workspace space-y-2 pb-4" aria-label="Tasks">
@@ -81,9 +83,9 @@ export default function Tasks({ tasks, records, categories, today, onIncrement, 
       <h1 className="text-lg font-semibold">Tasks <span className="text-xs font-normal text-slate-500">{dueTasks.filter(t => occurrences[t.id].completed).length}/{dueTasks.length} done</span></h1>
       {minimum.length > 0 && <span className="flex items-center gap-1 text-xs text-amber-800"><Gem size={14} />Daily Min {minimum.filter(t => occurrences[t.id].completed).length}/{minimum.length}</span>}
     </div>
-    <div className="habit-filters flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1">
-      <button onClick={() => setPrefs(p => ({ ...p, sortBy: p.sortBy === 'time' ? 'category' : 'time' }))} aria-label={`Group by ${prefs.sortBy === 'time' ? 'category' : 'time'}`} className="habit-filter-button flex items-center gap-1.5 active:scale-95">
-        {prefs.sortBy === 'time' ? <Clock size={14} /> : <LayoutGrid size={14} />}By {prefs.sortBy === 'time' ? 'Time' : 'Category'}
+    <div className="habit-filters flex items-center gap-0.5 overflow-x-auto scrollbar-hide py-1">
+      <button onClick={() => setPrefs(p => ({ ...p, sortBy: p.sortBy === 'time' ? 'category' : 'time' }))} aria-label={`Group by ${prefs.sortBy === 'time' ? 'category' : 'time'}`} title={`Grouped by ${prefs.sortBy === 'time' ? 'time' : 'category'}. Switch grouping`} className="habit-filter-button habit-grouping-button flex items-center justify-center active:scale-95">
+        {prefs.sortBy === 'time' ? <Clock size={14} /> : <LayoutGrid size={14} />}
       </button>
       {[{ id: 'all', name: 'All' }, { id: 'minimum', name: 'Daily Min' }, ...categories].map(c => <button key={c.id} aria-pressed={filter === c.id} onClick={() => setPrefs(p => ({ ...p, filter: c.id }))} className="habit-filter-button active:scale-95">{c.name}</button>)}
     </div>
@@ -97,7 +99,7 @@ export default function Tasks({ tasks, records, categories, today, onIncrement, 
           : <div className="grid gap-2">{group.tasks.map(task => {
             const p = occurrences[task.id];
             return <div key={task.id}>
-              <HabitCard allowSkip={false} habit={task} category={categories.find(c => c.id === task.categoryId)} progress={p} isRunning={!!p.timerStartedAt}
+              <HabitCard allowSkip={false} subtitle={getTaskTimeLabel(task.schedule)} habit={task} category={categories.find(c => c.id === task.categoryId)} progress={p} isRunning={!!p.timerStartedAt}
                 onUpdate={() => {}} onToggleTimer={onToggleTimer} onIncrementCompletion={onIncrement} onDecrementCompletion={onDecrement} onSkip={() => {}} isSwiped={false} onSwipe={() => {}} onViewDetail={onViewDetail} />
               <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-slate-500">
                 <span>{p.completed ? 'Completed today' : p.dueDate < today ? 'Overdue · ' : 'Due · '}{!p.completed && formatDateStringForDisplay(p.dueDate, 'en-US', { month: 'short', day: 'numeric' })}{task.schedule.repeat !== 'none' && ' · Repeating'}</span>
