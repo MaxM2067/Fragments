@@ -1,12 +1,15 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
-import { ViewState, Habit, Category, DailyLog, DailyProgress } from './types';
+import { ViewState, Habit, Category, DailyLog, DailyProgress, Task } from './types';
 import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
 import HabitList from './components/HabitList';
 import Settings from './components/Settings';
 import HabitForm from './components/HabitForm';
 import BottomNav from './components/BottomNav';
 import Tasks from './components/Tasks';
+import TaskForm from './components/TaskForm';
+import { useTasks } from './hooks/useTasks';
+import { taskRecordsToLogs } from './utils/taskUtils';
 import { getTodayInTimezone } from './utils/dateUtils';
 import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, STORAGE_KEYS } from './utils/storage';
 
@@ -24,6 +27,12 @@ const App: React.FC = () => {
   const [logs, setLogs] = useState<Record<string, DailyLog>>({});
   const [today, setToday] = useState(() => getTodayInTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone));
   const [isHydrated, setIsHydrated] = useState(false);
+  const [taskCategories, setTaskCategories] = useState<Category[]>([]);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [viewingTaskId, setViewingTaskId] = useState<string | null>(null);
+  const taskState = useTasks(today);
+  const taskLogs = useMemo(() => taskRecordsToLogs(taskState.records), [taskState.records]);
+
 
   // Timestamp-based active timers: { habitId: { startedAt: ms, accumulatedTime: seconds } }
   type TimerEntry = { startedAt: number; accumulatedTime: number };
@@ -131,13 +140,14 @@ const App: React.FC = () => {
     let isCancelled = false;
     const hydrateState = async () => {
       await migrateLocalStorageToIndexedDb();
-      const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers] = await Promise.all([
+      const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers, savedTaskCategories] = await Promise.all([
         getStorageValue<Habit[]>(STORAGE_KEYS.habits),
         getStorageValue<Category[]>(STORAGE_KEYS.categories),
         getStorageValue<Record<string, DailyLog>>(STORAGE_KEYS.logs),
         getStorageValue<string>(STORAGE_KEYS.timezone),
         getStorageValue<'monday' | 'sunday'>(STORAGE_KEYS.weekStart),
         getStorageValue<Record<string, TimerEntry>>(STORAGE_KEYS.activeTimers),
+        getStorageValue<Category[]>(STORAGE_KEYS.taskCategories),
       ]);
 
       if (isCancelled) return;
@@ -149,6 +159,7 @@ const App: React.FC = () => {
 
       setHabits(Array.isArray(savedHabits) ? savedHabits : []);
       setCategories(Array.isArray(savedCategories) ? savedCategories : DEFAULT_CATEGORIES);
+      setTaskCategories(Array.isArray(savedTaskCategories) ? savedTaskCategories : []);
       setLogs(savedLogs && typeof savedLogs === 'object' ? savedLogs : {});
       setUserTimezone(resolvedTimezone);
       setUserWeekStart(resolvedWeekStart);
@@ -244,11 +255,12 @@ const App: React.FC = () => {
     void Promise.all([
       setStorageValue(STORAGE_KEYS.habits, habits),
       setStorageValue(STORAGE_KEYS.categories, categories),
+      setStorageValue(STORAGE_KEYS.taskCategories, taskCategories),
       setStorageValue(STORAGE_KEYS.logs, logs),
       setStorageValue(STORAGE_KEYS.timezone, userTimezone),
       setStorageValue(STORAGE_KEYS.weekStart, userWeekStart),
     ]);
-  }, [categories, habits, isHydrated, logs, userTimezone, userWeekStart]);
+  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart]);
 
   const syncDayCounters = React.useCallback(() => {
     setLogs(prev => {
@@ -551,12 +563,35 @@ const App: React.FC = () => {
           />
         );
       case 'tasks':
-        return <Tasks />;
+        return !taskState.loaded ? <div role="status">Loading tasks…</div> : <Tasks
+          tasks={taskState.tasks} records={taskState.records} categories={taskCategories} today={today}
+          onIncrement={taskState.increment} onDecrement={taskState.decrement} onToggleTimer={taskState.toggleTimer}
+          onViewDetail={id => { setViewingTaskId(id); setView('task-detail'); }} />;
+      case 'add-task':
+        return !taskState.loaded ? <div role="status">Loading tasks…</div> : <TaskForm
+          key={editingTaskId || 'new-task'} task={taskState.tasks.find(t => t.id === editingTaskId)}
+          categories={taskCategories} today={today} weekStart={userWeekStart}
+          onSave={(task: Task) => { taskState.saveTask(task); setEditingTaskId(null); setView('tasks'); }}
+          onCancel={() => { setEditingTaskId(null); setView('tasks'); }}
+          onDelete={id => {
+            const task = taskState.tasks.find(t => t.id === id);
+            if (!task || !window.confirm(`Delete “${task.name}”? This cannot be undone.`)) return;
+            taskState.deleteTask(id); setEditingTaskId(null); setViewingTaskId(null); setView('tasks');
+          }} />;
+      case 'task-detail': {
+        const task = taskState.tasks.find(t => t.id === viewingTaskId);
+        if (!task) return null;
+        return <HabitDetail taskMode key={task.id} habit={task} category={taskCategories.find(c => c.id === task.categoryId)}
+          logs={taskLogs} userTimezone={userTimezone} userWeekStart={userWeekStart}
+          onBack={() => setView('tasks')} onEdit={id => { setEditingTaskId(id); setView('add-task'); }} />;
+      }
       case 'statistics':
         return <Statistics habits={habits} logs={logs} categories={categories} userTimezone={userTimezone} userWeekStart={userWeekStart} />;
       case 'settings':
         return (
           <Settings
+            taskCategories={taskCategories}
+            setTaskCategories={setTaskCategories}
             categories={categories}
             setCategories={setCategories}
             userTimezone={userTimezone}
@@ -614,7 +649,7 @@ const App: React.FC = () => {
 
       <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
         <div className="max-w-md mx-auto pointer-events-auto">
-          <BottomNav currentView={view} setView={setView} resetEditing={() => setEditingHabitId(null)} />
+          <BottomNav currentView={view} setView={setView} resetEditing={() => { setEditingHabitId(null); setEditingTaskId(null); }} />
         </div>
       </div>
     </div>

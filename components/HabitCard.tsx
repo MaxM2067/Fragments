@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
 
 interface Props {
+  allowSkip?: boolean;
   habit: Habit;
   category?: Category;
   progress?: DailyProgress;
@@ -107,6 +108,7 @@ const CircularProgress: React.FC<{
 };
 
 const HabitCard: React.FC<Props> = ({
+  allowSkip = true,
   habit,
   category,
   progress,
@@ -195,7 +197,7 @@ const HabitCard: React.FC<Props> = ({
   const isActuallyCompleted = isDayCounter
     ? isDayCounterGoalReached
     : isMoneyGoal
-      ? !!progress?.completed || moneyEarned > 0
+      ? (isMultiStep ? stepsCount > 0 && stepsCompleted >= stepsCount : !!progress?.completed || moneyEarned > 0)
       : isMultiStep
         ? (stepsCount > 0 && stepsCompleted >= stepsCount)
         : completions > 0;
@@ -235,7 +237,7 @@ const HabitCard: React.FC<Props> = ({
   return (
     <div className="relative group rounded-block flex flex-col">
       {/* Background Action: Skip today */}
-      <div className="habit-skip-slot" aria-hidden={!isSwiped}>
+      {allowSkip && <div className="habit-skip-slot" aria-hidden={!isSwiped}>
         <button
           type="button"
           tabIndex={isSwiped ? 0 : -1}
@@ -247,10 +249,10 @@ const HabitCard: React.FC<Props> = ({
           <Minus size={16} strokeWidth={2} />
           <span>Skip today</span>
         </button>
-      </div>
+      </div>}
 
       <motion.div
-        drag="x"
+        drag={allowSkip ? "x" : false}
         dragDirectionLock={true}
         dragConstraints={{ left: -110, right: 0 }}
         dragElastic={0.15}

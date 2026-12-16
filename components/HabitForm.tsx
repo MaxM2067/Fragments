@@ -6,6 +6,8 @@ import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, ChevronDown, G
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 
 interface Props {
+  taskMode?: boolean;
+  scheduleFields?: React.ReactNode;
   habits: Habit[];
   categories: Category[];
   onSave: (habit: Habit) => void;
@@ -17,6 +19,8 @@ interface Props {
 }
 
 const HabitForm: React.FC<Props> = ({
+  taskMode = false,
+  scheduleFields,
   habits,
   categories,
   onSave,
@@ -79,11 +83,11 @@ const HabitForm: React.FC<Props> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
+    if (!name.trim()) return;
     const isMoneyGoal = goalFormat === '$';
     const habitData: Habit = {
       id: initialHabit?.id || Math.random().toString(36).substr(2, 9),
-      name, description, categoryId, icon,
+      name: name.trim(), description, categoryId, icon,
       repetition: 'daily', timeOfDay, stepType, goalFormat,
       goal: goal === '' ? undefined : Number(goal),
       stepValue: stepValue !== '' ? Number(stepValue) : (isMoneyGoal ? 1 : undefined),
@@ -123,10 +127,10 @@ const HabitForm: React.FC<Props> = ({
       {/* Sticky Header — Fixed at the very top of the scroll container */}
       <div className="screen-header form-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
-          <button aria-label="Back to habits" onClick={onCancel} type="button" className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
+          <button aria-label={taskMode ? "Back to tasks" : "Back to habits"} onClick={onCancel} type="button" className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
             <ChevronLeft size={18} className="text-cozy-text" />
           </button>
-          <h2 className="text-base font-semibold text-cozy-text tracking-tight">{isEditing ? 'Edit Habit' : 'New Habit'}</h2>
+          <h2 className="text-base font-semibold text-cozy-text tracking-tight">{isEditing ? (taskMode ? 'Edit Task' : 'Edit Habit') : (taskMode ? 'New Task' : 'New Habit')}</h2>
         </div>
         <div className="form-header-actions flex items-center gap-2">
           {isEditing && onToggleSkip && (
@@ -166,7 +170,7 @@ const HabitForm: React.FC<Props> = ({
           <div>
             <label className={labelClass}>Name</label>
             <input type="text" value={name} onChange={e => setName(e.target.value)}
-              placeholder="e.g. Daily Meditation" className={`${inputClass} text-base font-semibold`} required />
+              placeholder={taskMode ? "e.g. Send the proposal" : "e.g. Daily Meditation"} className={`${inputClass} text-base font-semibold`} required />
           </div>
 
           {/* Category */}
@@ -190,13 +194,13 @@ const HabitForm: React.FC<Props> = ({
               className={`${inputClass} py-2.5 capitalize appearance-none`}>
               <option value="anytime">Anytime</option>
               <option value="morning">Morning</option>
-              <option value="afternoon">Afternoon</option>
+              <option value="afternoon">{taskMode ? "Daytime" : "Afternoon"}</option>
               <option value="evening">Evening</option>
             </select>
           </div>
 
           {/* Icon — collapsible */}
-          <div>
+          {!taskMode && <div>
             <button type="button" onClick={() => setShowIcons(!showIcons)}
               className="flex items-center justify-between w-full py-2"
             >
@@ -230,10 +234,10 @@ const HabitForm: React.FC<Props> = ({
                 </div>
               )}
 
-          </div>
+          </div>}
 
           {/* Main Habit Toggle */}
-          <button type="button" disabled={isMainDisabled && !isMain} aria-pressed={isMain} onClick={() => setIsMain(!isMain)}
+          {!taskMode && <button type="button" disabled={isMainDisabled && !isMain} aria-pressed={isMain} onClick={() => setIsMain(!isMain)}
             className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${isMain
               ? 'bg-emerald-600 text-white border-emerald-700'
               : isMainDisabled ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed' : 'bg-white text-slate-400 border-slate-100'}`}
@@ -247,7 +251,7 @@ const HabitForm: React.FC<Props> = ({
               <div style={{ transform: `translateX(${ isMain ? 14 : 2 }px)` }}
                 className={`absolute top-0.5 w-4 h-4 rounded-full ${isMain ? 'bg-white' : 'bg-slate-300'}`} />
             </div>
-          </button>
+          </button>}
 
           {/* Daily Minimum Toggle */}
           <button type="button" aria-pressed={dailyMinimum} onClick={() => setDailyMinimum(!dailyMinimum)}
@@ -358,6 +362,8 @@ const HabitForm: React.FC<Props> = ({
 
         </div>
 
+        {scheduleFields}
+
         {/* ═══ BLOCK 2: Goal Details ═══ */}
         <div className={sectionClass}>
           <p className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wide">Goal Details</p>
@@ -369,7 +375,7 @@ const HabitForm: React.FC<Props> = ({
               {pill('Times', habitType === 'standard' && goalFormat === 'times', () => { setHabitType('standard'); setGoalFormat('times'); })}
               {pill('Minutes', habitType === 'standard' && goalFormat === 'min', () => { setHabitType('standard'); setGoalFormat('min'); })}
               {pill('$', habitType === 'standard' && goalFormat === '$', () => { setHabitType('standard'); setGoalFormat('$'); }, <DollarSign size={12} />)}
-              {pill('Day Counter', habitType === 'day_counter', () => setHabitType('day_counter'))}
+              {!taskMode && pill('Day Counter', habitType === 'day_counter', () => setHabitType('day_counter'))}
             </div>
           </div>
 
@@ -482,14 +488,14 @@ const HabitForm: React.FC<Props> = ({
         </div>
       </form>
       {isEditing && onDelete && (
-        <section className="mt-6 border-t border-[var(--color-border)] pt-4 pb-6" aria-label="Delete habit">
+        <section className="mt-6 border-t border-[var(--color-border)] pt-4 pb-6" aria-label={taskMode ? "Delete task" : "Delete habit"}>
           <button
             type="button"
             onClick={() => onDelete(initialHabit.id)}
             className="flex items-center justify-center gap-2 w-full rounded-block border border-rose-200 px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 active:scale-95"
           >
             <Trash2 size={16} />
-            Delete habit
+            {taskMode ? 'Delete task' : 'Delete habit'}
           </button>
         </section>
       )}

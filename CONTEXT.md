@@ -1,7 +1,7 @@
 # Project Context: Fragments (V3)
 
 ## Overview
-**Fragments** is a mobile-first habit tracker. The main list uses a compact, calm workspace: pale neutral background, white cards with thin borders, small category icons and semantic accent colors. The same neutral surface system is used in details, forms, settings, statistics and the Tasks placeholder.
+**Fragments** is a mobile-first habit tracker. The main list uses a compact, calm workspace: pale neutral background, white cards with thin borders, small category icons and semantic accent colors. The same neutral surface system is used in details, forms, settings, statistics and Tasks.
 
 ## Tech Stack
 - **Framework:** React 19 (Vite)
@@ -111,7 +111,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - Skip reveal: a single horizontal 100×44px button fits the 110px reveal area, with a small minus and “Skip today”. Hidden skip buttons are disabled and removed from keyboard focus.
 - Habit Detail: compact responsive sticky header; Notes/Stats segmented controls with `aria-pressed`; instant tab switching; flat editors, chart/calendar panels and summary metrics. The formatting toolbar preserves its keyboard offset without motion animation.
 - Habit Form and Settings use matching panels and controls. Preserve category drag reordering, note templates, backup import/export, timezone and week-start preferences.
-- Tasks replaces Mood in navigation and `ViewState`. It is a placeholder only; task behavior is deferred to a separate request. Mood UI, its summary metric and chart are removed. Historical `DailyLog.mood` values remain for backup compatibility.
+- Tasks replaces Mood in navigation and `ViewState`. Tasks supports scheduled one-time and repeating tasks; see the Tasks section below. Mood UI, its summary metric and chart are removed. Historical `DailyLog.mood` values remain for backup compatibility.
 - No decorative Framer Motion transitions in details, forms or settings. Recharts animations are disabled for the existing charts.
 
 ## Settings and habit controls
@@ -120,3 +120,14 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - Delete Habit is at the bottom of the edit form (hidden during creation), with a named confirmation. Confirmed deletion stops any active timer and returns to Habits. Historical logs/notes retain existing deletion semantics.
 - The edit header always shows “Skip today” / “Skipped today”, including narrow screens; header actions wrap if needed.
 - Habit category filters never shrink: each has intrinsic content width, and overflow scrolls horizontally so labels and selection backgrounds stay aligned.
+
+## Tasks (2026-12-16)
+- Independent `Task` definitions, task categories and `TaskRecords` are stored in IndexedDB under `fragments_tasks`, `fragments_task_categories`, and `fragments_task_records`. Backup schema 1 includes optional task fields; older backups import with empty task data.
+- Tasks shares `HabitForm` (task mode), `HabitCard` (without skip swipe) and the lazy-loaded notes/statistics detail. Task IDs have a `task-` prefix. Task progress and statistics remain separate from habit logs. Task notes use the existing notes store and are included in backups.
+- Settings uses two independent, initially collapsed `CategoryManager` sections: Habit categories and Task categories. Category order drives task filters and category groups.
+- The + button opens New Task while viewing Tasks or a task form/detail. New Task omits icon selection, Main Goal and passive Day Counter; existing goal formats, notes template, daily minimum and Keep in list remain.
+- Task date defaults to `today` in the configured app timezone. One-time tasks expose the date only; Repeating exposes daily, weekly, monthly or multiple custom weekdays (ordered by the week-start preference). Monthly dates clamp in short months and restore the original day next month.
+- `utils/taskUtils.ts` performs calendar-only date arithmetic. An incomplete occurrence remains overdue with its progress. Completing it advances recurrence strictly beyond its completion date, avoiding duplicate backlog cards. Completed one-time tasks disappear after their completion day.
+- The task list has independent persisted filters, time/category grouping and collapsed groups. Every section can collapse, including one-item sections. Done Today is last and initially collapsed, with a three-second move delay. Future tasks are accessible in Scheduled for editing.
+- Task timers persist their timestamps inside occurrences and resume after reload; they stop on completion unless Keep in list is enabled and retain the two-hour cap. Backup import stops restored task timers.
+- Validation: `npm run check`; `npm run test:tasks` (calendar boundaries, overdue recurrence, completion/undo and goal calculations).

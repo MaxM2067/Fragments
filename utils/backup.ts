@@ -1,4 +1,4 @@
-import { Category, DailyLog, Habit } from '../types';
+import { Category, DailyLog, Habit, Task, TaskRecords } from '../types';
 import {
     getStorageEntriesByPrefix,
     getStorageValue,
@@ -14,6 +14,9 @@ export interface FragmentsBackupV1 {
     schemaVersion: 1;
     exportedAt: string;
     data: {
+        tasks?: Task[];
+        taskCategories?: Category[];
+        taskRecords?: TaskRecords;
         habits: Habit[];
         categories: Category[];
         logs: Record<string, DailyLog>;
@@ -27,6 +30,7 @@ export interface FragmentsBackupV1 {
 }
 
 const PREFERENCE_KEYS = [
+    STORAGE_KEYS.taskListPreferences,
     STORAGE_KEYS.sortBy,
     STORAGE_KEYS.filterCategory,
     STORAGE_KEYS.collapsedGroups,
@@ -42,13 +46,16 @@ const normalizeWeekStart = (value: unknown): 'monday' | 'sunday' =>
     value === 'sunday' ? 'sunday' : 'monday';
 
 export const buildBackup = async (): Promise<FragmentsBackupV1> => {
-    const [habits, categories, logs, timezone, weekStart, notes] = await Promise.all([
+    const [habits, categories, logs, timezone, weekStart, notes, tasks, taskCategories, taskRecords] = await Promise.all([
         getStorageValue<Habit[]>(STORAGE_KEYS.habits),
         getStorageValue<Category[]>(STORAGE_KEYS.categories),
         getStorageValue<Record<string, DailyLog>>(STORAGE_KEYS.logs),
         getStorageValue<string>(STORAGE_KEYS.timezone),
         getStorageValue<'monday' | 'sunday'>(STORAGE_KEYS.weekStart),
         getStorageEntriesByPrefix(NOTES_KEY_PREFIX),
+        getStorageValue<Task[]>(STORAGE_KEYS.tasks),
+        getStorageValue<Category[]>(STORAGE_KEYS.taskCategories),
+        getStorageValue<TaskRecords>(STORAGE_KEYS.taskRecords),
     ]);
 
     const preferencesEntries = await Promise.all(
@@ -63,6 +70,9 @@ export const buildBackup = async (): Promise<FragmentsBackupV1> => {
         schemaVersion: 1,
         exportedAt: new Date().toISOString(),
         data: {
+            tasks: Array.isArray(tasks) ? tasks : [],
+            taskCategories: Array.isArray(taskCategories) ? taskCategories : [],
+            taskRecords: taskRecords || {},
             habits: Array.isArray(habits) ? habits : [],
             categories: Array.isArray(categories) ? categories : [],
             logs: isObject(logs) ? (logs as Record<string, DailyLog>) : {},
@@ -94,6 +104,9 @@ export const parseBackup = (rawText: string): FragmentsBackupV1 => {
         schemaVersion: 1,
         exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
         data: {
+            tasks: Array.isArray(data.tasks) ? data.tasks as Task[] : [],
+            taskCategories: Array.isArray(data.taskCategories) ? data.taskCategories as Category[] : [],
+            taskRecords: isObject(data.taskRecords) ? data.taskRecords as TaskRecords : {},
             habits: Array.isArray(data.habits) ? (data.habits as Habit[]) : [],
             categories: Array.isArray(data.categories) ? (data.categories as Category[]) : [],
             logs: isObject(data.logs) ? (data.logs as Record<string, DailyLog>) : {},
@@ -110,7 +123,17 @@ export const parseBackup = (rawText: string): FragmentsBackupV1 => {
 };
 
 export const applyBackup = async (backup: FragmentsBackupV1): Promise<void> => {
+    const taskRecords = Object.fromEntries(
+        Object.entries(backup.data.taskRecords || {}).map(([id, entries]) => [id,
+            Object.fromEntries(Object.entries(entries).map(([date, progress]) => [date,
+                { ...progress, timerStartedAt: undefined },
+            ])),
+        ])
+    );
     const mainEntries: Record<string, unknown> = {
+        [STORAGE_KEYS.tasks]: backup.data.tasks || [],
+        [STORAGE_KEYS.taskCategories]: backup.data.taskCategories || [],
+        [STORAGE_KEYS.taskRecords]: taskRecords,
         [STORAGE_KEYS.habits]: backup.data.habits,
         [STORAGE_KEYS.categories]: backup.data.categories,
         [STORAGE_KEYS.logs]: backup.data.logs,

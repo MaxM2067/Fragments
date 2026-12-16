@@ -8,6 +8,10 @@ type StoredRecord = {
 };
 
 export const STORAGE_KEYS = {
+    tasks: 'fragments_tasks',
+    taskCategories: 'fragments_task_categories',
+    taskRecords: 'fragments_task_records',
+    taskListPreferences: 'fragments_task_list_preferences',
     habits: 'habitly_habits',
     categories: 'habitly_categories',
     logs: 'habitly_logs',

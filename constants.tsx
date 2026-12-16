@@ -11,7 +11,7 @@ import {
   Target, Zap, Flame, Trophy, Smile,
   FlaskConical, Microscope, Atom, Library, Pencil,
   Cherry, Wind, Activity, BicepsFlexed, Swords,
-  Palmtree, Map, Globe, Apple, Salad
+  Palmtree, Map, Globe, Apple, Salad, ListTodo
 } from 'lucide-react';
 
 export const DEFAULT_CATEGORIES = [
@@ -81,6 +81,7 @@ export const ICONS = [
 ];
 
 export const getIconById = (id: string) => {
+  if (id === 'task') return <ListTodo />;
   return ICONS.find(icon => icon.id === id)?.component || <Sparkles />;
 };
 

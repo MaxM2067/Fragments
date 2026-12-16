@@ -1,0 +1,16 @@
+# Tasks
+
+Approved by the user on 2026-12-16.
+
+Tasks use independent categories, schedules and occurrence progress. Reuse the compact habit form, cards and notes/statistics detail where applicable; omit icon selection, main-goal and passive day-counter controls. Settings contains two collapsible category managers.
+
+The Tasks list has independent persistent category/time grouping and collapse preferences. Time groups are Morning, Daytime, Evening; Done Today is last and collapsed initially. Completion stays in place for three seconds, unless Keep in list is enabled.
+
+Date defaults to today in the app timezone. One-time tasks have a date; repeating tasks additionally choose daily, weekly, monthly or custom weekdays. Weekly/monthly anchor to the chosen date. Monthly dates clamp to the last day of shorter months. Unfinished tasks remain overdue; recurrence never produces a backlog of duplicate cards. Completing late advances the next occurrence past the completion date. Preserve historical occurrence progress and the original task order.
+
+Implementation sequence:
+1. Add task types, date scheduling/progress utilities and boundary tests.
+2. Add independent persistence and compatible backup payloads.
+3. Share form fields, add schedule controls and separate category managers.
+4. Wire navigation, task list, occurrence actions, timers and details.
+5. Check types/build, run recurrence tests and inspect mobile UI.

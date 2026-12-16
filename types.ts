@@ -55,4 +55,23 @@ export interface DailyLog {
   progress: Record<string, DailyProgress>;
 }
 
-export type ViewState = 'habits' | 'tasks' | 'statistics' | 'settings' | 'add-habit' | 'habit-detail';
+export interface TaskSchedule {
+  startDate: string;
+  repeat: 'none' | 'daily' | 'weekly' | 'monthly' | 'custom';
+  weekdays: number[]; // Sunday = 0
+}
+
+export interface Task extends Habit {
+  schedule: TaskSchedule;
+}
+
+export interface TaskOccurrence extends DailyProgress {
+  dueDate: string;
+  completedOn?: string;
+  updatedOn?: string;
+  timerStartedAt?: number;
+}
+
+export type TaskRecords = Record<string, Record<string, TaskOccurrence>>;
+
+export type ViewState = 'habits' | 'tasks' | 'statistics' | 'settings' | 'add-habit' | 'habit-detail' | 'add-task' | 'task-detail';

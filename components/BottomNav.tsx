@@ -10,13 +10,14 @@ interface Props {
 }
 
 const BottomNav: React.FC<Props> = ({ currentView, setView, resetEditing }) => {
+  const taskContext = currentView === 'tasks' || currentView === 'add-task' || currentView === 'task-detail';
   const handleAddClick = () => {
     resetEditing();
-    setView('add-habit');
+    setView(taskContext ? 'add-task' : 'add-habit');
   };
 
   const navBtn = (view: ViewState, icon: React.ReactNode, label: string) => {
-    const active = currentView === view;
+    const active = currentView === view || (view === 'tasks' && taskContext) || (view === 'habits' && (currentView === 'add-habit' || currentView === 'habit-detail'));
     return (
       <button
         aria-current={active ? 'page' : undefined}
@@ -40,7 +41,7 @@ const BottomNav: React.FC<Props> = ({ currentView, setView, resetEditing }) => {
 
       <div className="flex-1 flex justify-center">
         <button
-          aria-label="Add habit"
+          aria-label={taskContext ? "Add task" : "Add habit"}
           onClick={handleAddClick}
           className="w-11 h-11 bg-emerald-600 text-white rounded-block flex items-center justify-center active:scale-95 transition-transform"
         >

@@ -25,6 +25,7 @@ import {
 import { getStorageValue, NOTES_KEY_PREFIX, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 
 interface Props {
+    taskMode?: boolean;
     habit: Habit;
     category?: Category;
     logs: Record<string, DailyLog>;
@@ -84,6 +85,7 @@ const NoteBlock: React.FC<{
 };
 
 const HabitDetail: React.FC<Props> = ({
+    taskMode = false,
     habit,
     category,
     logs,
@@ -390,7 +392,7 @@ const HabitDetail: React.FC<Props> = ({
             <div className="screen-header detail-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
                 <div className="header-identity flex items-center gap-2 min-w-0 flex-1">
                     <button
-                        aria-label="Back to habits"
+                        aria-label={taskMode ? "Back to tasks" : "Back to habits"}
                         onClick={onBack}
                         className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center"
                     >
@@ -420,7 +422,7 @@ const HabitDetail: React.FC<Props> = ({
                         </button>
                     )}
                     <button
-                        aria-label="Edit habit"
+                        aria-label={taskMode ? "Edit task" : "Edit habit"}
                         onClick={() => onEdit(habit.id)}
                         className="p-2.5 bg-emerald-50 text-emerald-700 rounded-block hover:bg-emerald-100 transition-colors active:scale-95 border border-emerald-100"
                     >
@@ -431,7 +433,7 @@ const HabitDetail: React.FC<Props> = ({
 
             {/* Tabs */}
             <div>
-                <div className="segmented-control" role="group" aria-label="Habit detail view">
+                <div className="segmented-control" role="group" aria-label={taskMode ? "Task detail view" : "Habit detail view"}>
                     <button
                         aria-pressed={activeTab === 'notes'}
                         onClick={() => setActiveTab('notes')}
