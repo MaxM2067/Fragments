@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById } from '../constants';
 import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Italic, List as ListIcon, ListOrdered, Calendar, Gem, RotateCcw } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -58,10 +57,10 @@ const NoteBlock: React.FC<{
     return (
         <div className="mb-6 space-y-2">
             <div className="flex items-center justify-between px-1">
-                <div className="text-[10px] font-black text-white/60 uppercase tracking-widest">
+                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
                     {label}
                 </div>
-                <div className="text-[9px] font-bold text-white/40 tabular-nums">
+                <div className="text-[9px] font-bold text-slate-500 tabular-nums">
                     {date !== 'legacy' ? date : ''}
                 </div>
             </div>
@@ -77,7 +76,7 @@ const NoteBlock: React.FC<{
                     onBlur();
                 }}
                 onFocus={onFocus}
-                className="w-full min-h-[100px] bg-white rounded-2xl px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 shadow-sm font-medium focus:border-indigo-100 transition-colors"
+                className="w-full min-h-[100px] bg-white rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
                 placeholder={placeholder}
             />
         </div>
@@ -386,26 +385,27 @@ const HabitDetail: React.FC<Props> = ({
     };
 
     return (
-        <div className="flex flex-col select-none pb-24">
+        <div className="habit-detail flex flex-col select-none pb-6">
             {/* Sticky Header — Matches HabitForm style */}
-            <div className="sticky top-0 z-[60] -mx-3 -mt-2 mb-4 px-3 py-2 bg-white/60 backdrop-blur-md border-b border-white/20 flex items-center justify-between shadow-sm">
-                <div className="flex items-center gap-3">
+            <div className="screen-header detail-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
+                <div className="header-identity flex items-center gap-2 min-w-0 flex-1">
                     <button
+                        aria-label="Back to habits"
                         onClick={onBack}
-                        className="w-9 h-9 bg-white rounded-full shadow-sm active:scale-90 transition-transform border border-indigo-50 flex items-center justify-center"
+                        className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center"
                     >
                         <ChevronLeft size={18} className="text-cozy-text" />
                     </button>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                         <div
-                            className="w-10 h-10 rounded-block flex items-center justify-center text-white shadow-sm"
+                            className="w-8 h-8 shrink-0 rounded-block flex items-center justify-center text-white"
                             style={{ backgroundColor: category?.color || '#cbd5e1' }}
                         >
                             {React.cloneElement(getIconById(habit.icon) as React.ReactElement, { size: 20 })}
                         </div>
-                        <h1 className="font-black text-lg text-cozy-text tracking-tight truncate max-w-[180px] flex items-center gap-1.5">
+                        <h1 className="font-semibold text-base text-cozy-text tracking-tight min-w-0 flex items-center gap-1.5">
                             {hasAnyNotes ? <Pencil size={14} className="text-slate-400 shrink-0" strokeWidth={3} /> : null}
-                            {habit.name}
+                            <span className="truncate">{habit.name}</span>
                         </h1>
                     </div>
                 </div>
@@ -413,15 +413,16 @@ const HabitDetail: React.FC<Props> = ({
                     {habit.habitType === 'day_counter' && onResetDayCounter && (
                         <button
                             onClick={() => onResetDayCounter(habit.id)}
-                            className="p-2.5 bg-rose-50 text-rose-600 rounded-block hover:bg-rose-100 transition-colors active:scale-95 border-b-2 border-rose-100"
+                            className="p-2.5 bg-rose-50 text-rose-600 rounded-block hover:bg-rose-100 transition-colors active:scale-95 border border-rose-100"
                             title="Reset Counter"
                         >
                             <RotateCcw size={20} strokeWidth={2.5} />
                         </button>
                     )}
                     <button
+                        aria-label="Edit habit"
                         onClick={() => onEdit(habit.id)}
-                        className="p-2.5 bg-indigo-50 text-indigo-600 rounded-block hover:bg-indigo-100 transition-colors active:scale-95 border-b-2 border-indigo-100"
+                        className="p-2.5 bg-emerald-50 text-emerald-700 rounded-block hover:bg-emerald-100 transition-colors active:scale-95 border border-emerald-100"
                     >
                         <Pencil size={20} strokeWidth={2.5} />
                     </button>
@@ -429,12 +430,13 @@ const HabitDetail: React.FC<Props> = ({
             </div>
 
             {/* Tabs */}
-            <div className="px-3">
-                <div className="bg-slate-200/50 p-1 rounded-block flex items-center">
+            <div>
+                <div className="segmented-control" role="group" aria-label="Habit detail view">
                     <button
+                        aria-pressed={activeTab === 'notes'}
                         onClick={() => setActiveTab('notes')}
-                        className={`flex-1 py-3 px-4 rounded-[calc(var(--radius-block)-4px)] font-bold transition-all flex items-center justify-center gap-2 ${activeTab === 'notes'
-                            ? 'bg-white text-slate-800 shadow-sm'
+                        className={`flex-1 flex items-center justify-center gap-2 ${activeTab === 'notes'
+                            ? 'segment-active'
                             : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
@@ -442,9 +444,10 @@ const HabitDetail: React.FC<Props> = ({
                         Notes
                     </button>
                     <button
+                        aria-pressed={activeTab === 'stats'}
                         onClick={() => setActiveTab('stats')}
-                        className={`flex-1 py-3 px-4 rounded-[calc(var(--radius-block)-4px)] font-bold transition-all flex items-center justify-center gap-2 ${activeTab === 'stats'
-                            ? 'bg-white text-slate-800 shadow-sm'
+                        className={`flex-1 flex items-center justify-center gap-2 ${activeTab === 'stats'
+                            ? 'segment-active'
                             : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
@@ -454,14 +457,11 @@ const HabitDetail: React.FC<Props> = ({
                 </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto pb-24">
-                <AnimatePresence mode="wait">
+            <div className="flex-1 pb-4">
+
                     {activeTab === 'notes' ? (
-                        <motion.div
+                        <div
                             key="notes"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
                         >
                             <div className="px-0.5 pt-4">
                                 <div className="space-y-2">
@@ -512,101 +512,90 @@ const HabitDetail: React.FC<Props> = ({
                             </div>
 
                             {/* Sticky Toolbar */}
-                            <AnimatePresence>
+
                                 {isFocused && (
-                                    <motion.div
-                                        initial={{ y: 80, opacity: 0 }}
-                                        animate={{
-                                            y: -keyboardHeight,
-                                            opacity: 1
-                                        }}
-                                        exit={{ y: 80, opacity: 0 }}
-                                        transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.5 }}
-                                        className="fixed bottom-0 left-0 right-0 z-[100] p-4 bg-gradient-to-t from-black/10 to-transparent pointer-events-none"
+                                    <div
+                                        className="fixed bottom-0 left-0 right-0 z-[100] px-3 pt-2 pointer-events-none"
                                         style={{
-                                            paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)',
+                                            paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)',
+                                            transform: `translateY(${-keyboardHeight}px)`,
                                         }}
                                     >
                                         <div className="max-w-md mx-auto pointer-events-auto">
-                                            <div className="flex items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md rounded-2xl border border-white/20 shadow-2xl overflow-x-auto justify-center">
+                                            <div className="flex items-center gap-1 p-1.5 bg-white rounded-block border border-[var(--color-border)] overflow-x-auto justify-center">
                                                 <button
+                                                    aria-label="Bold"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('bold'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-90 transition-transform"
+                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <Bold size={22} strokeWidth={3} />
                                                 </button>
                                                 <button
+                                                    aria-label="Italic"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('italic'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-90 transition-transform"
+                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <Italic size={22} strokeWidth={3} />
                                                 </button>
                                                 <button
+                                                    aria-label="Bulleted list"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertUnorderedList'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-90 transition-transform"
+                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <ListIcon size={22} strokeWidth={3} />
                                                 </button>
                                                 <button
+                                                    aria-label="Numbered list"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertOrderedList'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-90 transition-transform"
+                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <ListOrdered size={22} strokeWidth={3} />
                                                 </button>
                                             </div>
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 )}
-                            </AnimatePresence>
-                        </motion.div>
+
+                        </div>
                     ) : (
-                        <motion.div
+                        <div
                             key="stats"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            className="pt-6 space-y-3"
+                            className="pt-3 space-y-3"
                         >
-                            <AnimatePresence mode="wait">
+
                                 {habit.habitType === 'day_counter' ? (
-                                    <motion.div
+                                    <div
                                         key="day-counter-stats"
-                                        initial={{ opacity: 0, x: -20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        exit={{ opacity: 0, x: 20 }}
-                                        className="bg-white p-6 shadow-sm border border-slate-100 rounded-block mx-3"
+                                        className="surface-panel"
                                     >
-                                        <div className="flex flex-col items-center justify-center py-10">
-                                            <div className="text-[72px] font-black leading-none text-slate-800">
+                                        <div className="flex flex-col items-center justify-center py-4">
+                                            <div className="text-5xl font-semibold leading-none text-slate-800">
                                                 {(() => {
                                                     const startMs = habit.dayCounterStartedAt ?? habit.createdAt;
                                                     return Math.floor((Date.now() - startMs) / 86400000);
                                                 })()}
                                             </div>
-                                            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest mt-2">Days Elapsed</div>
+                                            <div className="text-sm font-bold text-slate-400 uppercase tracking-wide mt-2">Days Elapsed</div>
                                             {habit.dayCounterGoalDays && (
-                                                <div className="mt-6 px-4 py-2 bg-slate-50 rounded-xl border border-slate-100 text-sm font-black text-slate-500">
+                                                <div className="mt-6 px-4 py-2 bg-slate-50 rounded-xl border border-slate-100 text-sm font-semibold text-slate-500">
                                                     Goal: {habit.dayCounterGoalDays} days
                                                 </div>
                                             )}
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 ) : !showFullMonth ? (
-                                    <motion.div
+                                    <div
                                         key="weekly-chart"
-                                        initial={{ opacity: 0, x: -20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        exit={{ opacity: 0, x: 20 }}
-                                        className="bg-white p-6 shadow-sm border border-slate-100 rounded-block mx-3"
+                                        className="surface-panel"
                                     >
                                         <div className="flex flex-col items-center mb-6">
                                             <div className="flex items-center gap-3">
-                                                <button onClick={() => setWeekOffset(prev => prev - 1)} className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400"><ChevronLeft size={20} /></button>
+                                                <button aria-label="Previous week" onClick={() => setWeekOffset(prev => prev - 1)} className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400"><ChevronLeft size={20} /></button>
                                                 <div className="text-center">
-                                                    <h3 className="font-black text-slate-800 text-sm uppercase tracking-wider">{stats.weekRange}</h3>
-                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{formatValue(stats.thisWeekTotal, true)} total</span>
+                                                    <h3 className="font-semibold text-slate-800 text-sm uppercase tracking-wider">{stats.weekRange}</h3>
+                                                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{formatValue(stats.thisWeekTotal, true)} total</span>
                                                 </div>
-                                                <button onClick={() => setWeekOffset(prev => prev + 1)} className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400"><ChevronRight size={20} /></button>
+                                                <button aria-label="Next week" onClick={() => setWeekOffset(prev => prev + 1)} className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400"><ChevronRight size={20} /></button>
                                             </div>
                                         </div>
 
@@ -661,7 +650,7 @@ const HabitDetail: React.FC<Props> = ({
                                                         content={({ active, payload }) => {
                                                             if (active && payload && payload.length) {
                                                                 return (
-                                                                    <div className="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-[10px] font-black shadow-xl">
+                                                                    <div className="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-[10px] font-semibold">
                                                                         {formatValue(payload[0].value as number)}
                                                                     </div>
                                                                 );
@@ -670,6 +659,7 @@ const HabitDetail: React.FC<Props> = ({
                                                         }}
                                                     />
                                                     <Bar
+                                                        isAnimationActive={false}
                                                         dataKey="value"
                                                         radius={[4, 4, 4, 4]}
                                                         barSize={32}
@@ -712,30 +702,29 @@ const HabitDetail: React.FC<Props> = ({
                                                 </BarChart>
                                             </ResponsiveContainer>
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 ) : (
-                                    <motion.div
+                                    <div
                                         key="monthly-calendar"
-                                        initial={{ opacity: 0, x: 20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        exit={{ opacity: 0, x: -20 }}
-                                        className="bg-white p-6 shadow-sm border border-slate-100 rounded-block mx-3"
+                                        className="surface-panel"
                                     >
                                         <div className="flex flex-col items-center mb-6">
                                             <div className="flex items-center gap-3">
                                                 <button
+                                                    aria-label="Previous month"
                                                     onClick={() => setCalendarDate(prev => prev.month === 1 ? { year: prev.year - 1, month: 12 } : { ...prev, month: prev.month - 1 })}
                                                     className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400"
                                                 >
                                                     <ChevronLeft size={20} />
                                                 </button>
                                                 <div className="text-center">
-                                                    <h3 className="font-black text-slate-800 text-sm uppercase tracking-wider">
+                                                    <h3 className="font-semibold text-slate-800 text-sm uppercase tracking-wider">
                                                         {new Date(calendarDate.year, calendarDate.month - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                                     </h3>
-                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{formatValue(stats.monthTotalValue, true)} total</span>
+                                                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{formatValue(stats.monthTotalValue, true)} total</span>
                                                 </div>
                                                 <button
+                                                    aria-label="Next month"
                                                     onClick={() => setCalendarDate(prev => prev.month === 12 ? { year: prev.year + 1, month: 1 } : { ...prev, month: prev.month + 1 })}
                                                     className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400"
                                                 >
@@ -746,7 +735,7 @@ const HabitDetail: React.FC<Props> = ({
 
                                         <div className="grid grid-cols-7 gap-1">
                                             {(userWeekStart === 'sunday' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((d, i) => (
-                                                <div key={i} className="text-center text-[10px] font-black text-slate-300 pb-2">{d}</div>
+                                                <div key={i} className="text-center text-[10px] font-semibold text-slate-300 pb-2">{d}</div>
                                             ))}
                                             {calendarDays.map((day, i) => {
                                                 const val = getDayValue(day.date);
@@ -754,7 +743,7 @@ const HabitDetail: React.FC<Props> = ({
                                                 return (
                                                     <div
                                                         key={i}
-                                                        className={`aspect-square rounded-lg flex flex-col items-center justify-center relative border transition-all
+                                                        className={`aspect-square rounded-lg flex flex-col items-center justify-center relative border transition-colors
                                                             ${day.isCurrentMonth ? 'bg-slate-50/50 border-slate-100' : 'opacity-20 border-transparent'}
                                                           `}
                                                         style={val > 0 ? { backgroundColor: category?.color || '#3B82F6', borderColor: category?.color || '#3B82F6' } : {}}
@@ -763,7 +752,7 @@ const HabitDetail: React.FC<Props> = ({
                                                             {day.dayOfMonth}
                                                         </span>
                                                         {val > 0 && (
-                                                            <span className={`font-medium leading-none transition-all text-white ${habit.stepType === 'multiple' ? 'text-sm' : 'text-base'}`}>
+                                                            <span className={`font-medium leading-none transition-colors text-white ${habit.stepType === 'multiple' ? 'text-sm' : 'text-base'}`}>
                                                                 {habit.goalFormat === 'min' ? `${val}m` : val === 1 && habit.goalFormat !== '$' ? '✓' : val}
                                                             </span>
                                                         )}
@@ -771,23 +760,22 @@ const HabitDetail: React.FC<Props> = ({
                                                 );
                                             })}
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 )}
-                            </AnimatePresence>
 
                             {habit.habitType !== 'day_counter' && (
-                                <div className="px-4 space-y-6">
+                                <div className="space-y-3">
                                     {/* Calendar Toggle Button */}
                                     <button
                                         onClick={() => setShowFullMonth(!showFullMonth)}
-                                        className="w-full py-4 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center gap-3 active:scale-[0.98] transition-all border border-slate-200/50"
+                                        className="w-full py-2.5 bg-slate-100 text-slate-600 font-bold rounded-block flex items-center justify-center gap-3 active:scale-[0.98] transition-colors border border-slate-200/50"
                                     >
                                         {showFullMonth ? <BarChart2 size={18} /> : <Calendar size={18} />}
                                         {showFullMonth ? 'Back to Weekly Chart' : 'See Full Month View'}
                                     </button>
 
                                     {/* Dashboard-style Summary Statistics */}
-                                    <div className="bg-white/10 backdrop-blur-xl p-6 rounded-[2rem] border border-white/20 shadow-[0_4px_10px_rgba(0,0,0,0.15)] mx-3">
+                                    <div className="surface-panel">
                                         <div className="grid grid-cols-3 gap-y-6 gap-x-2">
                                             {[
                                                 { label: 'THIS WEEK', value: stats.summary.thisWeek },
@@ -798,10 +786,10 @@ const HabitDetail: React.FC<Props> = ({
                                                 { label: 'LAST YEAR', value: stats.summary.lastYear },
                                             ].map((item, i) => (
                                                 <div key={i} className="flex flex-col items-center">
-                                                    <span className="text-white/40 text-[9px] font-black uppercase tracking-widest mb-1 leading-none text-center">
+                                                    <span className="text-slate-500 text-[9px] font-semibold uppercase tracking-wide mb-1 leading-none text-center">
                                                         {item.label}
                                                     </span>
-                                                    <span className={`font-black tabular-nums transition-all leading-none ${item.value > 0 ? 'text-white text-2xl' : 'text-white/20 text-xl'}`}>
+                                                    <span className={`font-semibold tabular-nums transition-colors leading-none ${item.value > 0 ? 'text-cozy-text text-2xl' : 'text-slate-400 text-xl'}`}>
                                                         {formatValue(item.value, true) || '0'}
                                                     </span>
                                                 </div>
@@ -810,9 +798,9 @@ const HabitDetail: React.FC<Props> = ({
                                     </div>
                                 </div>
                             )}
-                        </motion.div>
+                        </div>
                     )}
-                </AnimatePresence>
+
             </div>
         </div>
     );

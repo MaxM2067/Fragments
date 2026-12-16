@@ -6,7 +6,7 @@ import HabitList from './components/HabitList';
 import Settings from './components/Settings';
 import HabitForm from './components/HabitForm';
 import BottomNav from './components/BottomNav';
-import MoodBar from './components/MoodBar';
+import Tasks from './components/Tasks';
 import { getTodayInTimezone } from './utils/dateUtils';
 import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, STORAGE_KEYS } from './utils/storage';
 
@@ -310,13 +310,6 @@ const App: React.FC = () => {
     return logs[today] || { date: today, mood: 0, progress: {} };
   }, [logs, today]);
 
-  const updateMood = (mood: number) => {
-    setLogs(prev => ({
-      ...prev,
-      [today]: { ...currentLog, mood }
-    }));
-  };
-
   const toggleTimer = (habitId: string) => {
     setActiveTimers(prev => {
       if (prev[habitId]) {
@@ -557,19 +550,8 @@ const App: React.FC = () => {
             onViewDetail={handleViewDetail}
           />
         );
-      case 'mood':
-        return (
-          <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8">
-            <h2 className="text-3xl font-black text-cozy-text tracking-tight">How are you feeling?</h2>
-            <MoodBar mood={currentLog.mood} onMoodChange={updateMood} isLarge />
-            <button
-              onClick={() => setView('habits')}
-              className="px-10 py-4 bg-indigo-500 text-white font-black rounded-block shadow-xl shadow-indigo-100 border-b-8 border-indigo-600 active:border-b-0 active:translate-y-1 transition-all"
-            >
-              Done for now
-            </button>
-          </div>
-        );
+      case 'tasks':
+        return <Tasks />;
       case 'statistics':
         return <Statistics habits={habits} logs={logs} categories={categories} userTimezone={userTimezone} userWeekStart={userWeekStart} />;
       case 'settings':
@@ -623,7 +605,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className={`flex flex-col min-h-screen text-cozy-text pb-20 select-none ${view === 'habits' ? 'habits-screen' : ''}`} style={{ background: view === 'habits' ? 'var(--color-workspace)' : 'var(--bg-gradient)' }}>
+    <div className="app-shell flex flex-col min-h-screen text-cozy-text pb-20 select-none" style={{ background: 'var(--color-workspace)' }}>
       <main className="flex-1">
         <div className="px-3 py-2">
           <Suspense fallback={<div role="status" className="py-8 text-center">Loading…</div>}>

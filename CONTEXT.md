@@ -1,21 +1,21 @@
 # Project Context: Fragments (V3)
 
 ## Overview
-**Fragments** is a mobile-first habit tracker. The main list uses a compact, calm workspace: pale neutral background, white cards with thin borders, small category icons and semantic accent colors. Secondary screens retain the teal-to-green background.
+**Fragments** is a mobile-first habit tracker. The main list uses a compact, calm workspace: pale neutral background, white cards with thin borders, small category icons and semantic accent colors. The same neutral surface system is used in details, forms, settings, statistics and the Tasks placeholder.
 
 ## Tech Stack
 - **Framework:** React 19 (Vite)
 - **Language:** TypeScript
-- **Styling:** 
+- **Styling:**
   - TailwindCSS (local PostCSS build).
   - `theme.css`: Central hub for CSS variables (colors, shadows, border-radius, stroke thickness).
-  - Framer Motion (for fluid list transitions, particle celebrations, and micro-animations).
+  - Framer Motion (functional card swipe and category drag reordering only).
 - **Icons:** Lucide React (Customized sizing/stroke for better visibility).
 - **Persistence:** IndexedDB (`fragments-db`, `kv` store), with legacy LocalStorage migration and fallback (`habitly_habits`, `habitly_categories`, `habitly_logs`, `habitly_timezone`, `habitly_detail_tab`, `habitly_show_full_month`, `habitly_notes_*`).
 - **Charts:** Recharts (Customized for high-contrast, bold visuals).
 
 ## Design Philosophy: "Compact Fragments"
-- **Background:** Main list uses `--color-workspace`; secondary screens use `--bg-gradient`.
+- **Background:** All screens use `--color-workspace`. Shared panels, headers and segmented controls are defined in `theme.css`.
 - **Core Principle: Speed & Lightweight UI.** Performance and responsiveness are the top priorities. The app must feel "snappy" even on mid-range mobile devices.
 - **Animations:** No layout/shared-layout animations, particle celebrations, animated group heights or route transitions in the main interaction path. Keep only the short horizontal swipe transform and pressed feedback. Respect reduced motion preferences.
 - **Graphics:** Use static assets for decorative elements (like crystals). Avoid infinite loops of filters (`drop-shadow`) or heavy `backdrop-blur` (limit to `md` or `sm` intensity) in the main interaction path.
@@ -30,7 +30,7 @@
 - **Fragments (Frags):** The reward unit. Logic distinguishes between completing a habit and earning fragments.
 - **Multi-Step Logic:** For habits with sub-steps (e.g., 25 pushups), fragments are awarded only upon completing a full "cycle" (defined by `goal` / `stepValue`).
 - **Main Habits:** Users can pin up to 2 habits. They are highlighted with an amber Star badge and stay at the top of the list.
-- **Daily Minimum:** Mandatory habits marked with gold crystals. Completion contributes to a dedicated "Daily Min" progress bar in the `HeaderDashboard`. Once met, the header's primary crystal icon transition to a gold fill state.
+- **Daily Minimum:** Mandatory habits marked with an amber edge and small gem. Completion contributes to the compact Daily Min count in `HeaderDashboard`.
 - **Day Counter Habits:** A special passive habit type (`habitType: 'day_counter'`) that tracks consecutive days since a start date. Instead of daily check-ins, it runs automatically.
   - **Visuals:** Displays a prominent circular badge with the number of days elapsed instead of a check button. The badge turns green when the `dayCounterGoalDays` is reached.
   - **Fragment Rewards:** Fragments are accrued automatically based on a configured frequency (`dayCounterFragEveryDays`) and value (`dayCounterFragValue`). `App.tsx` handles this calculation and distribution upon app load/day rollover.
@@ -53,7 +53,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 -   **Notes Template**: Users can define a rich-text template (supporting bold, italic, and lists) in the habit settings (e.g., specific reflection questions). This template automatically populates the note field for new days if a custom note hasn't been written yet.
 -   The "Notes" tab acts like a specialized micro-journal filtered by that habit.
 -   If a user has written notes for a habit, a small **Pencil** icon appears next to the habit's name on the card and detail page to indicate the presence of journal entries.
--   Currently, notes are per-habit, per-day (`localStorage` key: `habitly_notes_[habitId]`).
+-   Currently, notes are per-habit, per-day (IndexedDB key: `habitly_notes_[habitId]`).
 
 ## Project Structure
 - `theme.css`: **The source of truth for styling.** Defines colors, shadows, and default progress ring stroke thickness.
@@ -83,19 +83,19 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - **Intelligent Grouping:** Groups with only **one** item automatically hide their collapse toggle and "stacked" visual to maintain a clean UI.
 - **Descending Stacking:** Habit groups use a descending `z-index` so that shadows from previous cards always fall correctly over subsequent group headers.
 - **Completion Delay & Animations:** When a habit is completed (and "Keep in list" is OFF), it remains strictly in its original position for **3 seconds** (no intra-group sorting jumps). After the delay, it moves directly into the "Done Today" group without layout animation. The delay gives time to undo.
-- **UI State Persistence:** Sorting method (`sortBy`), active filter (`filterCategoryId`), and group expansion states (`collapsedGroups`) are persisted in `localStorage`. 
+- **UI State Persistence:** Sorting method (`sortBy`), active filter (`filterCategoryId`), and group expansion states (`collapsedGroups`) are persisted in IndexedDB.
     - The "Done Today" group is **collapsed by default** when it first appears.
     - Habit Detail's **active tab** (`habitly_detail_tab`) and **stat view** (`habitly_show_full_month`) are persisted globally.
     - **Category Order:** The order of categories is persisted and governs the sequence of filter buttons and habit groups (when sorted by category).
 - **Enhanced Statistics:**
-    - **Dashboard-Style Summary:** Features a glassmorphic background with 6 metrics (This/Last Week, Month, Year).
+    - **Dashboard-Style Summary:** Features a flat white bordered panel with 6 metrics (This/Last Week, Month, Year).
     - **Goal Indicators:** Weekly charts include a dashed goal line and "Gem" icons inside bars that meet/exceed the target.
     - **Manual Completion Logic:** For "Minutes" habits completed without a timer, stats automatically count the goal value (or 1m) to ensure completion visibility.
 - **Timezone-Awareness:** All date generation and rollover logic is tied to the `userTimezone` (persisted). The app uses `Intl.DateTimeFormat` via `dateUtils.ts` to ensure that "Today" is calculated relative to the user's selected location, not UTC.
 
 ## Guidelines for AI / Developers
 1. **Styling Integrity:** **NEVER** use hardcoded hex codes for primary colors or shadows. Always check `theme.css` variables.
-2. **Visual Hierarchy:** White text/borders for headers on the green background. Slate text for secondary info on white cards.
+2. **Visual Hierarchy:** Dark text on neutral/white surfaces, muted slate secondary text and green active states. White text only on solid colored actions or category indicators.
 3. **Animations:** Keep the main list free of decorative animations and layout measurements. Use motion only for the functional swipe; prefer direct updates elsewhere.
 4. **Mobile Polish:** Every button must have state (`active:scale-95`). Use `safe-bottom` for the navigation area.
 5. **Logic Guardrails:** When modifying completion counts, ensure you use the `Math.floor` cycle logic for multi-step fragments.
@@ -104,3 +104,12 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - Statistics and Habit Detail are lazy-loaded so Recharts is outside the initial list bundle.
 - Load only the Inter font family.
 - Timers retain timestamp-based persistence and the one-second display update. Full timer render/storage isolation is a separate optimization, not part of the compact redesign.
+
+## Unified screens (2026-12-16)
+- All screens use a calm neutral background, thin borders, no decorative shadows/blur and compact typography.
+- Shared styles: `.surface-panel`, `.screen-header`, `.segmented-control` in `theme.css`. Controls maintain 44px touch targets and visible keyboard focus.
+- Skip reveal: a single horizontal 100×44px button fits the 110px reveal area, with a small minus and “Skip today”. Hidden skip buttons are disabled and removed from keyboard focus.
+- Habit Detail: compact responsive sticky header; Notes/Stats segmented controls with `aria-pressed`; instant tab switching; flat editors, chart/calendar panels and summary metrics. The formatting toolbar preserves its keyboard offset without motion animation.
+- Habit Form and Settings use matching panels and controls. Preserve category drag reordering, note templates, backup import/export, timezone and week-start preferences.
+- Tasks replaces Mood in navigation and `ViewState`. It is a placeholder only; task behavior is deferred to a separate request. Mood UI, its summary metric and chart are removed. Historical `DailyLog.mood` values remain for backup compatibility.
+- No decorative Framer Motion transitions in details, forms or settings. Recharts animations are disabled for the existing charts.

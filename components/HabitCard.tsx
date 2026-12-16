@@ -235,18 +235,17 @@ const HabitCard: React.FC<Props> = ({
   return (
     <div className="relative group rounded-block flex flex-col">
       {/* Background Action: Skip today */}
-      <div
-        className="absolute inset-0 flex items-center justify-end pr-8"
-        style={{ opacity: isSwiped ? 1 : 0, transition: 'opacity 0.15s' }}
-      >
+      <div className="habit-skip-slot" aria-hidden={!isSwiped}>
         <button
+          type="button"
+          tabIndex={isSwiped ? 0 : -1}
+          disabled={!isSwiped}
+          aria-label={`Skip ${habit.name} today`}
           onClick={(e) => { e.stopPropagation(); onSkip(habit.id); }}
-          className="text-slate-600 font-black text-[10px] uppercase tracking-[0.2em] flex flex-col items-center gap-1.5 active:scale-95 transition-transform"
+          className="habit-skip-button active:scale-95"
         >
-          <span className="w-11 h-11 rounded-full bg-slate-200 flex items-center justify-center border border-slate-300 ">
-            <Minus size={20} strokeWidth={4} />
-          </span>
-          Skip Today
+          <Minus size={16} strokeWidth={2} />
+          <span>Skip today</span>
         </button>
       </div>
 

@@ -3,7 +3,6 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS, getIconById } from '../constants';
 import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, ChevronDown, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 
 interface Props {
@@ -107,37 +106,39 @@ const HabitForm: React.FC<Props> = ({
 
   const pill = (label: string, active: boolean, onClick: () => void, iconEl?: React.ReactNode) => (
     <button type="button" onClick={onClick}
-      className={`flex items-center gap-1 px-3 py-2 rounded-block text-xs font-black transition-all border-2 ${active
-        ? 'bg-indigo-500 text-white border-indigo-600 shadow-sm'
+      className={`flex items-center gap-1 px-3 py-2 rounded-block text-xs font-semibold transition-colors border ${active
+        ? 'bg-emerald-600 text-white border-emerald-700 '
         : 'bg-white text-slate-400 border-slate-100'}`}
     >{iconEl}{label}</button>
   );
 
-  const sectionClass = "bg-white rounded-block p-4 shadow-sm border-2 border-indigo-50/30 space-y-3";
-  const labelClass = "text-[10px] font-black text-cozy-text/40 uppercase tracking-widest";
-  const inputClass = "w-full bg-slate-50/50 px-4 py-3 rounded-block border-2 border-slate-100 outline-none focus:border-cozy-indigo/30 transition-all font-bold text-cozy-text";
+  const sectionClass = "surface-panel space-y-3";
+  const labelClass = "text-[10px] font-semibold text-slate-500 uppercase tracking-wide";
+  const inputClass = "w-full bg-slate-50/50 px-4 py-3 rounded-block border border-slate-100 outline-none focus:border-emerald-600 transition-colors font-bold text-cozy-text";
 
   return (
-    <div className="flex flex-col relative">
+    <div className="habit-form flex flex-col relative">
       {/* Sticky Header — Fixed at the very top of the scroll container */}
-      <div className="sticky top-0 z-[60] -mx-3 -mt-2 mb-4 px-3 py-2 bg-white/60 backdrop-blur-md border-b border-white/20 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-3">
-          <button onClick={onCancel} type="button" className="w-9 h-9 bg-white rounded-full shadow-sm active:scale-90 transition-transform border border-indigo-50 flex items-center justify-center">
+      <div className="screen-header form-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button aria-label="Back to habits" onClick={onCancel} type="button" className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
             <ChevronLeft size={18} className="text-cozy-text" />
           </button>
-          <h2 className="text-lg font-black text-cozy-text tracking-tight">{isEditing ? 'Edit Habit' : 'New Habit'}</h2>
+          <h2 className="text-base font-semibold text-cozy-text tracking-tight">{isEditing ? 'Edit Habit' : 'New Habit'}</h2>
         </div>
         <div className="flex items-center gap-2">
           {isEditing && onToggleSkip && (
             <button
               type="button"
+              aria-label={isSkipped ? 'Restore habit for today' : 'Skip habit today'}
+              aria-pressed={isSkipped}
               onClick={() => onToggleSkip(initialHabit.id)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-block text-[10px] font-black uppercase tracking-widest transition-all border-2 ${isSkipped
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-block text-[10px] font-semibold uppercase tracking-wide transition-colors border ${isSkipped
                 ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white text-slate-400 border-slate-100 hover:border-slate-200'}`}
             >
               <Minus size={14} className={isSkipped ? 'text-white' : 'text-slate-300'} />
-              {isSkipped ? 'Skipped' : 'Skip Day'}
+              <span className="form-skip-label">{isSkipped ? 'Skipped' : 'Skip Day'}</span>
             </button>
           )}
           <button
@@ -146,7 +147,7 @@ const HabitForm: React.FC<Props> = ({
               if (form) form.requestSubmit();
             }}
             type="button"
-            className="bg-indigo-600 text-white px-6 py-2.5 rounded-block text-sm font-black shadow-lg shadow-indigo-100 border-b-4 border-indigo-800 flex items-center gap-2 active:border-b-0 active:translate-y-1 transition-all"
+            className="bg-emerald-600 text-white px-3 py-2.5 rounded-block text-sm font-semibold border border-emerald-700 flex items-center gap-2 active:scale-95 transition-colors"
           >
             {isEditing ? <Save size={18} /> : <Check size={18} />}
             {isEditing ? 'Save' : 'Create'}
@@ -154,16 +155,16 @@ const HabitForm: React.FC<Props> = ({
         </div>
       </div>
 
-      <form id="habit-form" onSubmit={handleSubmit} className="space-y-6 pb-20">
+      <form id="habit-form" onSubmit={handleSubmit} className="space-y-4 pb-6">
         {/* ═══ BLOCK 1: Main Info ═══ */}
         <div className={sectionClass}>
-          <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Main Info</p>
+          <p className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wide">Main Info</p>
 
           {/* Name */}
           <div>
             <label className={labelClass}>Name</label>
             <input type="text" value={name} onChange={e => setName(e.target.value)}
-              placeholder="e.g. Daily Meditation" className={`${inputClass} text-base font-black`} required />
+              placeholder="e.g. Daily Meditation" className={`${inputClass} text-base font-semibold`} required />
           </div>
 
           {/* Category */}
@@ -172,9 +173,9 @@ const HabitForm: React.FC<Props> = ({
             <div className="flex flex-wrap gap-1.5 mt-1">
               {categories.map(cat => (
                 <button key={cat.id} type="button" onClick={() => setCategoryId(cat.id)}
-                  className={`px-3 py-1.5 rounded-block text-[11px] font-black transition-all border-2 ${categoryId === cat.id
-                    ? 'shadow-sm translate-y-[-1px]' : 'bg-white text-slate-400 border-slate-100'}`}
-                  style={categoryId === cat.id ? { backgroundColor: `${cat.color}30`, borderColor: cat.color, color: '#1E293B' } : {}}
+                  className={`px-3 py-1.5 rounded-block text-[11px] font-semibold transition-colors border ${categoryId === cat.id
+                    ? ' translate-y-[-1px]' : 'bg-white text-slate-400 border-slate-100'}`}
+                  style={categoryId === cat.id ? { backgroundColor: `${cat.color}30`, borderColor: cat.color, color: 'var(--color-text)' } : {}}
                 >{cat.name}</button>
               ))}
             </div>
@@ -199,43 +200,40 @@ const HabitForm: React.FC<Props> = ({
             >
               <div className="flex items-center gap-2">
                 <span className={labelClass}>Icon</span>
-                <div className="w-8 h-8 rounded-block bg-indigo-50 flex items-center justify-center text-indigo-400">
+                <div className="w-8 h-8 rounded-block bg-emerald-50 flex items-center justify-center text-emerald-700">
                   {React.cloneElement(getIconById(icon) as React.ReactElement, { size: 18 })}
                 </div>
               </div>
-              <motion.div animate={{ rotate: showIcons ? 180 : 0 }}>
+              <div style={{ transform: showIcons ? 'rotate(180deg)' : undefined }}>
                 <ChevronDown size={16} className="text-slate-300" />
-              </motion.div>
+              </div>
             </button>
-            <AnimatePresence>
+
               {showIcons && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
+                <div
                   className="overflow-hidden"
                 >
                   <div className="grid grid-cols-6 gap-2 pt-2 max-h-[180px] overflow-y-auto">
                     {ICONS.map(i => (
                       <button key={i.id} type="button"
                         onClick={() => { setIcon(i.id); setShowIcons(false); }}
-                        className={`p-2.5 rounded-block flex items-center justify-center transition-all ${icon === i.id
-                          ? 'bg-indigo-100 text-cozy-indigo shadow-inner'
-                          : 'bg-slate-50 text-slate-300 hover:bg-indigo-50/50'}`}
+                        className={`p-2.5 rounded-block flex items-center justify-center transition-colors ${icon === i.id
+                          ? 'bg-indigo-100 text-emerald-700 '
+                          : 'bg-slate-50 text-slate-300 hover:bg-slate-50'}`}
                       >
                         {React.cloneElement(i.component as React.ReactElement, { size: 20 })}
                       </button>
                     ))}
                   </div>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
+
           </div>
 
           {/* Main Habit Toggle */}
-          <button type="button" disabled={isMainDisabled && !isMain} onClick={() => setIsMain(!isMain)}
-            className={`w-full px-4 py-2.5 rounded-block border-2 transition-all flex items-center justify-between font-black text-sm ${isMain
-              ? 'bg-indigo-500 text-white border-indigo-600'
+          <button type="button" disabled={isMainDisabled && !isMain} aria-pressed={isMain} onClick={() => setIsMain(!isMain)}
+            className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${isMain
+              ? 'bg-emerald-600 text-white border-emerald-700'
               : isMainDisabled ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed' : 'bg-white text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
@@ -244,15 +242,15 @@ const HabitForm: React.FC<Props> = ({
               {isMainDisabled && !isMain && <span className="text-[9px] text-rose-400 normal-case ml-1">max 2</span>}
             </div>
             <div className={`w-8 h-5 rounded-full relative transition-colors ${isMain ? 'bg-white/30' : 'bg-slate-100'}`}>
-              <motion.div animate={{ x: isMain ? 14 : 2 }}
+              <div style={{ transform: `translateX(${ isMain ? 14 : 2 }px)` }}
                 className={`absolute top-0.5 w-4 h-4 rounded-full ${isMain ? 'bg-white' : 'bg-slate-300'}`} />
             </div>
           </button>
 
           {/* Daily Minimum Toggle */}
-          <button type="button" onClick={() => setDailyMinimum(!dailyMinimum)}
-            className={`w-full px-4 py-2.5 rounded-block border-2 transition-all flex items-center justify-between font-black text-sm ${dailyMinimum
-              ? 'bg-amber-400 text-white border-amber-500 shadow-sm'
+          <button type="button" aria-pressed={dailyMinimum} onClick={() => setDailyMinimum(!dailyMinimum)}
+            className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${dailyMinimum
+              ? 'bg-amber-50 text-amber-800 border-amber-300'
               : 'bg-white text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
@@ -260,15 +258,15 @@ const HabitForm: React.FC<Props> = ({
               <span>Daily Minimum</span>
             </div>
             <div className={`w-8 h-5 rounded-full relative transition-colors ${dailyMinimum ? 'bg-white/30' : 'bg-slate-100'}`}>
-              <motion.div animate={{ x: dailyMinimum ? 14 : 2 }}
-                className={`absolute top-0.5 w-4 h-4 rounded-full ${dailyMinimum ? 'bg-white' : 'bg-slate-300'}`} />
+              <div style={{ transform: `translateX(${ dailyMinimum ? 14 : 2 }px)` }}
+                className={`absolute top-0.5 w-4 h-4 rounded-full ${dailyMinimum ? 'bg-amber-600' : 'bg-slate-300'}`} />
             </div>
           </button>
 
           {/* Keep in List Toggle */}
-          <button type="button" onClick={() => setKeepInListWhenDone(!keepInListWhenDone)}
-            className={`w-full px-4 py-2.5 rounded-block border-2 transition-all flex items-center justify-between font-black text-sm ${keepInListWhenDone
-              ? 'bg-emerald-500 text-white border-emerald-600 shadow-sm'
+          <button type="button" aria-pressed={keepInListWhenDone} onClick={() => setKeepInListWhenDone(!keepInListWhenDone)}
+            className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${keepInListWhenDone
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : 'bg-white text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
@@ -276,15 +274,15 @@ const HabitForm: React.FC<Props> = ({
               <span>Keep in list when done</span>
             </div>
             <div className={`w-8 h-5 rounded-full relative transition-colors ${keepInListWhenDone ? 'bg-white/30' : 'bg-slate-100'}`}>
-              <motion.div animate={{ x: keepInListWhenDone ? 14 : 2 }}
-                className={`absolute top-0.5 w-4 h-4 rounded-full ${keepInListWhenDone ? 'bg-white' : 'bg-slate-300'}`} />
+              <div style={{ transform: `translateX(${ keepInListWhenDone ? 14 : 2 }px)` }}
+                className={`absolute top-0.5 w-4 h-4 rounded-full ${keepInListWhenDone ? 'bg-emerald-600' : 'bg-slate-300'}`} />
             </div>
           </button>
 
           {/* Notes Template Toggle */}
-          <button type="button" onClick={() => setShowNotesTemplate(!showNotesTemplate)}
-            className={`w-full px-4 py-2.5 rounded-block border-2 transition-all flex items-center justify-between font-black text-sm ${showNotesTemplate
-              ? 'bg-rose-500 text-white border-rose-600 shadow-sm'
+          <button type="button" aria-pressed={showNotesTemplate} onClick={() => setShowNotesTemplate(!showNotesTemplate)}
+            className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${showNotesTemplate
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : 'bg-white text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
@@ -292,17 +290,13 @@ const HabitForm: React.FC<Props> = ({
               <span>Add notes template</span>
             </div>
             <div className={`w-8 h-5 rounded-full relative transition-colors ${showNotesTemplate ? 'bg-white/30' : 'bg-slate-100'}`}>
-              <motion.div animate={{ x: showNotesTemplate ? 14 : 2 }}
-                className={`absolute top-0.5 w-4 h-4 rounded-full ${showNotesTemplate ? 'bg-white' : 'bg-slate-300'}`} />
+              <div style={{ transform: `translateX(${ showNotesTemplate ? 14 : 2 }px)` }}
+                className={`absolute top-0.5 w-4 h-4 rounded-full ${showNotesTemplate ? 'bg-emerald-600' : 'bg-slate-300'}`} />
             </div>
           </button>
 
-          <AnimatePresence>
             {showNotesTemplate && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
+              <div
                 className="overflow-hidden"
               >
                 <div className="pt-2 space-y-2 relative">
@@ -313,57 +307,58 @@ const HabitForm: React.FC<Props> = ({
                     onInput={(e) => setNotesTemplate(e.currentTarget.innerHTML)}
                     onFocus={() => setIsTemplateFocused(true)}
                     onBlur={() => setTimeout(() => setIsTemplateFocused(false), 200)}
-                    className="w-full min-h-[120px] bg-white rounded-2xl px-4 py-3 text-slate-700 leading-relaxed outline-none border-2 border-slate-100 shadow-inner font-medium focus:border-indigo-300 transition-colors"
+                    className="w-full min-h-[120px] bg-white rounded-block px-4 py-3 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-indigo-300 transition-colors"
                     placeholder="Write your template here... (e.g. Daily reflection: <br>1. <br>2.)"
                   />
-                  <AnimatePresence>
+
                     {isTemplateFocused && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                        className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 bg-slate-800/90 backdrop-blur-md rounded-xl shadow-lg"
+                      <div
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 bg-white border border-[var(--color-border)] rounded-block"
                       >
                         <button
                           type="button"
+                          aria-label="Bold"
                           onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('bold'); }}
-                          className="p-2 hover:bg-slate-700 rounded-lg text-white transition-colors"
+                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
                         >
                           <Bold size={16} strokeWidth={3} />
                         </button>
                         <button
                           type="button"
+                          aria-label="Italic"
                           onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('italic'); }}
-                          className="p-2 hover:bg-slate-700 rounded-lg text-white transition-colors"
+                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
                         >
                           <Italic size={16} strokeWidth={3} />
                         </button>
                         <button
                           type="button"
+                          aria-label="Bulleted list"
                           onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertUnorderedList'); }}
-                          className="p-2 hover:bg-slate-700 rounded-lg text-white transition-colors"
+                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
                         >
                           <ListIcon size={16} strokeWidth={3} />
                         </button>
                         <button
                           type="button"
+                          aria-label="Numbered list"
                           onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertOrderedList'); }}
-                          className="p-2 hover:bg-slate-700 rounded-lg text-white transition-colors"
+                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
                         >
                           <ListOrdered size={16} strokeWidth={3} />
                         </button>
-                      </motion.div>
+                      </div>
                     )}
-                  </AnimatePresence>
+
                 </div>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+
         </div>
 
         {/* ═══ BLOCK 2: Goal Details ═══ */}
         <div className={sectionClass}>
-          <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Goal Details</p>
+          <p className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wide">Goal Details</p>
 
           {/* Goal Format */}
           <div>
@@ -428,15 +423,15 @@ const HabitForm: React.FC<Props> = ({
                   {stepType === 'multiple' && (
                     <div>
                       <label className={labelClass}>Steps Count</label>
-                      <div className="bg-indigo-50/50 px-4 py-3 rounded-block border-2 border-indigo-100/30 font-black text-cozy-text flex items-center justify-center gap-1.5">
+                      <div className="bg-slate-50 px-4 py-3 rounded-block border border-[var(--color-border)] font-semibold text-cozy-text flex items-center justify-center gap-1.5">
                         {stepsCount > 0 ? (
                           <>
-                            <Layers size={14} className="text-indigo-400" />
+                            <Layers size={14} className="text-emerald-700" />
                             <span className="text-lg tabular-nums">{stepsCount}</span>
-                            <span className="text-[10px] text-cozy-text/40">steps</span>
+                            <span className="text-[10px] text-slate-500">steps</span>
                           </>
                         ) : (
-                          <span className="text-[11px] text-cozy-text/30">—</span>
+                          <span className="text-[11px] text-slate-500">—</span>
                         )}
                       </div>
                     </div>

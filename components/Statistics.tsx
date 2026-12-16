@@ -1,9 +1,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { Habit, DailyLog, Category, DailyProgress } from '../types';
-import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, YAxis, LabelList } from 'recharts';
-import { TrendingUp, Award, Calendar, Zap, DollarSign, Gem, ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, LabelList } from 'recharts';
+import { TrendingUp, Award, Calendar, DollarSign, Gem, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getWeekDaysInTimezone, formatDateInTimezone, formatDateStringForDisplay, parseDateString } from '../utils/dateUtils';
 
 interface Props {
@@ -27,7 +26,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
       const dayInitial = dayName.charAt(0);
       const dateLabel = formatDateStringForDisplay(date, 'en-US', { day: 'numeric', month: 'short' });
       const log = logs[date];
-      if (!log) return { name: dayName, dayInitial, dateLabel, totalFragments: 0, money: 0, mood: 0, date };
+      if (!log) return { name: dayName, dayInitial, dateLabel, totalFragments: 0, money: 0, date };
 
       let totalFragments = 0;
       let money = 0;
@@ -74,7 +73,6 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
         dateLabel,
         totalFragments,
         money,
-        mood: log.mood,
         dailyMinMet,
         date,
         ...categoryFragments
@@ -142,92 +140,67 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
       sum + Object.entries(log.progress).reduce((ps, [id, p]) =>
         !moneyHabitIds.has(id) ? ps : ps + ((p as DailyProgress).moneyEarned || 0), 0), 0);
 
-    const moodAvg = allLogs.length > 0
-      ? (allLogs.reduce((s, l) => s + l.mood, 0) / allLogs.length).toFixed(1)
-      : '0';
-
-    return { totalFragments, totalMoney, monthFragments, monthMoney, weekFragments, weekMoney, moodAvg, weekRange, weekFragmentsTotal };
+    return { totalFragments, totalMoney, monthFragments, monthMoney, weekFragments, weekMoney, weekRange, weekFragmentsTotal };
   }, [logs, moneyHabitIds, userTimezone, userWeekStart, chartData, weekDays]);
 
   return (
-    <div className="space-y-6 pb-24">
-      <h2 className="text-2xl font-black text-cozy-text tracking-tight">Performance</h2>
+    <div className="space-y-4 pb-6">
+      <h2 className="text-xl font-semibold text-cozy-text tracking-tight">Performance</h2>
 
       {/* Hero Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-blue-500 p-6 rounded-block text-white shadow-header border-b-8 border-blue-700 flex flex-col justify-between">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="bg-white p-4 rounded-block text-cozy-text border border-[var(--color-border)] flex flex-col justify-between">
           <div className="flex items-center gap-2 mb-1">
-            <Award size={16} className="text-blue-200" />
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-80">Total Frags</span>
+            <Award size={16} className="text-blue-500" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Total Frags</span>
           </div>
-          <p className="text-4xl font-black tabular-nums">{stats.totalFragments}</p>
+          <p className="text-4xl font-semibold tabular-nums">{stats.totalFragments}</p>
         </div>
         {hasMoneyHabits ? (
-          <div className="bg-emerald-500 p-6 rounded-block text-white shadow-header border-b-8 border-emerald-700 flex flex-col justify-between">
+          <div className="bg-white p-4 rounded-block text-cozy-text border border-[var(--color-border)] flex flex-col justify-between">
             <div className="flex items-center gap-2 mb-1">
-              <DollarSign size={16} className="text-emerald-200" />
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-80">Total Earned</span>
+              <DollarSign size={16} className="text-emerald-600" />
+              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Total Earned</span>
             </div>
-            <p className="text-4xl font-black tabular-nums">${stats.totalMoney}</p>
+            <p className="text-4xl font-semibold tabular-nums">${stats.totalMoney}</p>
           </div>
-        ) : (
-          <div className="bg-white p-6 rounded-block shadow-block border-4 border-indigo-50/20 flex flex-col justify-between">
-            <div className="flex items-center gap-2 mb-1">
-              <Award size={16} className="text-indigo-400" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-cozy-text/50">Avg Mood</span>
-            </div>
-            <p className="text-4xl font-black text-cozy-text tabular-nums">{stats.moodAvg}</p>
-          </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Avg Mood (if money habits exist, show mood separately) */}
-      {hasMoneyHabits && (
-        <div className="bg-white p-6 rounded-block shadow-block border-4 border-indigo-50/20 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Award size={16} className="text-indigo-400" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-cozy-text/50">Avg Mood</span>
-            </div>
-            <p className="text-3xl font-black text-cozy-text tabular-nums">{stats.moodAvg}</p>
-          </div>
-        </div>
-      )}
-
       {/* Weekly/Monthly Summary */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white p-6 rounded-block shadow-block border-4 border-indigo-50/20">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="surface-panel">
           <Calendar size={20} className="text-blue-400 mb-2" />
-          <p className="text-[10px] font-black text-cozy-text/40 uppercase tracking-widest mb-1">Weekly</p>
-          <p className="text-2xl font-black text-cozy-text tabular-nums">{stats.weekFragments} <span className="text-xs font-black text-blue-500/40">frags</span></p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Weekly</p>
+          <p className="text-xl font-semibold text-cozy-text tabular-nums">{stats.weekFragments} <span className="text-xs font-semibold text-blue-500/40">frags</span></p>
           {hasMoneyHabits && (
-            <p className="text-lg font-black text-emerald-500 tabular-nums mt-1">${stats.weekMoney}</p>
+            <p className="text-lg font-semibold text-emerald-500 tabular-nums mt-1">${stats.weekMoney}</p>
           )}
         </div>
-        <div className="bg-white p-6 rounded-block shadow-block border-4 border-indigo-50/20">
+        <div className="surface-panel">
           <Calendar size={20} className="text-blue-400 mb-2" />
-          <p className="text-[10px] font-black text-cozy-text/40 uppercase tracking-widest mb-1">Monthly</p>
-          <p className="text-2xl font-black text-cozy-text tabular-nums">{stats.monthFragments} <span className="text-xs font-black text-blue-500/40">frags</span></p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Monthly</p>
+          <p className="text-xl font-semibold text-cozy-text tabular-nums">{stats.monthFragments} <span className="text-xs font-semibold text-blue-500/40">frags</span></p>
           {hasMoneyHabits && (
-            <p className="text-lg font-black text-emerald-500 tabular-nums mt-1">${stats.monthMoney}</p>
+            <p className="text-lg font-semibold text-emerald-500 tabular-nums mt-1">${stats.monthMoney}</p>
           )}
         </div>
       </div>
 
       {/* Fragments Chart */}
-      <div className="bg-white p-8 rounded-block shadow-block border-4 border-indigo-50/20 space-y-6">
-        <div className="flex items-center justify-between">
-          <h3 className="font-black text-cozy-text/40 flex items-center gap-2 text-xs uppercase tracking-widest">
+      <div className="surface-panel space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-slate-500 flex items-center gap-2 text-xs uppercase tracking-wide">
             <TrendingUp size={20} className="text-blue-500" />
             Fragments Collected
           </h3>
           <div className="flex items-center gap-3 bg-slate-50 p-1 px-2 rounded-xl">
-            <button onClick={() => setWeekOffset(prev => prev - 1)} className="p-1 hover:bg-white rounded-lg text-slate-400 shadow-sm transition-all active:scale-95"><ChevronLeft size={16} /></button>
+            <button aria-label="Previous week" onClick={() => setWeekOffset(prev => prev - 1)} className="p-1 hover:bg-white rounded-lg text-slate-400 transition-colors active:scale-95"><ChevronLeft size={16} /></button>
             <div className="text-center min-w-[100px]">
-              <h4 className="font-black text-slate-800 text-[10px] uppercase tracking-wider leading-none mb-0.5">{stats.weekRange}</h4>
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">{stats.weekFragmentsTotal} total</span>
+              <h4 className="font-semibold text-slate-800 text-[10px] uppercase tracking-wider leading-none mb-0.5">{stats.weekRange}</h4>
+              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide leading-none">{stats.weekFragmentsTotal} total</span>
             </div>
-            <button onClick={() => setWeekOffset(prev => prev + 1)} className="p-1 hover:bg-white rounded-lg text-slate-400 shadow-sm transition-all active:scale-95"><ChevronRight size={16} /></button>
+            <button aria-label="Next week" onClick={() => setWeekOffset(prev => prev + 1)} className="p-1 hover:bg-white rounded-lg text-slate-400 transition-colors active:scale-95"><ChevronRight size={16} /></button>
           </div>
         </div>
         <div className="h-56 w-full relative">
@@ -253,7 +226,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
               />
               <Tooltip
                 cursor={{ fill: 'rgba(59, 130, 246, 0.1)', radius: 16 }}
-                contentStyle={{ borderRadius: '2rem', border: '4px solid #FBFCFE', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.05)', backgroundColor: '#fff', fontWeight: 900 }}
+                contentStyle={{ borderRadius: 'var(--radius-block)', border: '1px solid var(--color-border)', boxShadow: 'none', backgroundColor: 'var(--color-card)', fontWeight: 600 }}
               />
               {categories.map((cat, idx) => (
                 <Bar
@@ -306,7 +279,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
                     const { x, y, width, value } = props;
                     if (!value) return null;
                     return (
-                      <svg x={x + width / 2 - 8} y={y - 28} width={16} height={16} viewBox="0 0 24 24" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.15))' }}>
+                      <svg x={x + width / 2 - 8} y={y - 28} width={16} height={16} viewBox="0 0 24 24">
                         <Gem size={16} className="text-amber-400" fill="currentColor" />
                       </svg>
                     );
@@ -320,8 +293,8 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
 
       {/* Money Chart (only if money habits exist) */}
       {hasMoneyHabits && (
-        <div className="bg-white p-8 rounded-block shadow-block border-4 border-indigo-50/20 space-y-6">
-          <h3 className="font-black text-cozy-text/40 flex items-center gap-2 text-xs uppercase tracking-widest">
+        <div className="surface-panel space-y-4">
+          <h3 className="font-semibold text-slate-500 flex items-center gap-2 text-xs uppercase tracking-wide">
             <DollarSign size={20} className="text-emerald-500" />
             Money Earned
           </h3>
@@ -331,42 +304,16 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
                 <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fontSize: 11, fontWeight: 900, fill: '#CBD5E1' }} />
                 <Tooltip
                   cursor={{ fill: 'rgba(16, 185, 129, 0.1)', radius: 16 }}
-                  contentStyle={{ borderRadius: '2rem', border: '4px solid #FBFCFE', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.05)', backgroundColor: '#fff', fontWeight: 900 }}
+                  contentStyle={{ borderRadius: 'var(--radius-block)', border: '1px solid var(--color-border)', boxShadow: 'none', backgroundColor: 'var(--color-card)', fontWeight: 600 }}
                   formatter={(value: number) => [`$${value}`, 'Money']}
                 />
-                <Bar dataKey="money" fill="#10B981" radius={[12, 12, 12, 12]} barSize={24} />
+                <Bar isAnimationActive={false} dataKey="money" fill="#10B981" radius={[12, 12, 12, 12]} barSize={24} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       )}
 
-      {/* Recent Mood Chart */}
-      <div className="bg-white p-8 rounded-block shadow-block border-4 border-indigo-50/20 space-y-6">
-        <h3 className="font-black text-cozy-text/40 flex items-center gap-2 text-xs uppercase tracking-widest">
-          <Award size={20} className="text-indigo-500" />
-          Recent Mood
-        </h3>
-        <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ bottom: 20 }}>
-              <CartesianGrid strokeDasharray="5 5" vertical={false} stroke="#FBFCFE" />
-              <XAxis
-                dataKey="dateLabel"
-                axisLine={false}
-                tickLine={false}
-                interval={0}
-                tick={{ fontSize: 11, fontWeight: 900, fill: '#CBD5E1' }}
-              />
-              <YAxis hide domain={[-1, 4]} />
-              <Tooltip
-                contentStyle={{ borderRadius: '2rem', border: '4px solid #FBFCFE', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.05)', backgroundColor: '#fff', fontWeight: 900 }}
-              />
-              <Line type="monotone" dataKey="mood" stroke="#6366F1" strokeWidth={6} dot={{ r: 6, fill: '#6366F1', strokeWidth: 4, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 4, stroke: '#fff' }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
     </div>
   );
 };

@@ -14,3 +14,15 @@ Approved direction: compact cards, calm list background, minimal shadows and few
 - Data: retain IndexedDB, timezone logic, rewards, timers, notes, backup and completion semantics.
 
 Validation: TypeScript and production build; inspect diff for preserved actions. Browser visual verification depends on local-preview access.
+
+## Approved extension to remaining screens
+
+Apply the existing compact visual language throughout the app: neutral background, white bordered surfaces, small radii, green active states and 44px touch targets.
+
+- Replace the vertical skip icon/label with a horizontal 100×44px button fitting the current 110px reveal. Exclude the hidden action from focus and pointer activation.
+- Restyle the detail header, Notes/Stats tabs, note editor/toolbar, weekly chart, calendar and summary panel. Preserve keyboard positioning and all note/stat interactions.
+- Restyle the habit form, category controls, active habit settings, timezone/week settings, backups and global statistics. Keep category drag reordering as a functional motion.
+- Use direct state updates for tab switches, palettes, template expansion and form switches; remove decorative transitions and blur.
+- Replace Mood navigation with Tasks and a placeholder. Remove Mood metrics/charts but retain historical mood data in logs and backups. Task functionality will be specified separately.
+
+Validation: TypeScript and production build pass. Thirteen server-rendered scenarios cover standard/timer/multistep/money/day-counter cards, hidden/revealed skip controls, details, form variants, settings/backup controls, statistics and Tasks navigation. This checks component output, not browser interactions or visual fit. Browser visual checking remains unavailable after local-preview access was declined.
