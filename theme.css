@@ -518,7 +518,6 @@
 @media (max-width: 420px) {
     .form-header { flex-wrap: wrap; }
     .form-header > :last-child { margin-left: auto; }
-    .detail-header .header-identity > div > div { display: none; }
 }
 
 /* Compact category sorting: 48px rows, drag restricted to the handle. */
