@@ -1,7 +1,12 @@
 {
+    "functions": {
+        "api/interval-speech.ts": {
+            "includeFiles": "node_modules/@spelling-creator/spellophone/{espeak-ng-data,wasm}/**"
+        }
+    },
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/((?!api/).*)",
             "destination": "/index.html"
         }
     ]

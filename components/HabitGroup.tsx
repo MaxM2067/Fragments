@@ -4,6 +4,7 @@ import { Habit, Category, DailyProgress } from '../types';
 import HabitCard from './HabitCard';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { getIconById, isImageIcon } from '../constants';
+import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
 interface HabitGroupProps {
     title: string;
@@ -12,6 +13,8 @@ interface HabitGroupProps {
     categories: Category[];
     todayProgress: Record<string, DailyProgress>;
     activeHabitIds: Set<string>;
+    intervalAudioStatuses?: Record<string, IntervalAudioStatus>;
+    onRetryIntervalAudio?: (id: string) => void;
     onUpdateProgress: (habitId: string, update: Partial<DailyProgress>) => void;
     onToggleTimer: (habitId: string) => void;
     onIncrementCompletion: (habitId: string) => void;
@@ -31,6 +34,8 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
     categories,
     todayProgress,
     activeHabitIds,
+    intervalAudioStatuses,
+    onRetryIntervalAudio,
     onUpdateProgress,
     onToggleTimer,
     onIncrementCompletion,
@@ -89,6 +94,8 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                                     category={categories.find(c => c.id === habit.categoryId)}
                                     progress={todayProgress[habit.id]}
                                     isRunning={activeHabitIds.has(habit.id)}
+                                    intervalAudioStatus={intervalAudioStatuses?.[habit.id]}
+                                    onRetryIntervalAudio={onRetryIntervalAudio}
                                     onUpdate={onUpdateProgress}
                                     onToggleTimer={onToggleTimer}
                                     onIncrementCompletion={onIncrementCompletion}

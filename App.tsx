@@ -40,19 +40,21 @@ const App: React.FC = () => {
   type TimerEntry = HabitTimerEntry;
   const [activeTimers, setActiveTimers] = useState<Record<string, TimerEntry>>({});
   const activeTimersRef = useRef<Record<string, TimerEntry>>(activeTimers);
-  const { announce, stopSpeech } = useIntervalSpeech(habits, activeTimers);
+  const { announce, stopSpeech, audioStatuses, playMedia, getMediaElapsed, retryAudio } = useIntervalSpeech(habits, activeTimers);
 
   // Derive activeHabitIds set for child components
   const activeHabitIds = useMemo(() => new Set(Object.keys(activeTimers)), [activeTimers]);
 
   // Compute real elapsed time for a timer from timestamps
-  const computeElapsedTime = useCallback((timer: TimerEntry, now = Date.now()): number => {
+  const computeElapsedTime = useCallback((id: string, timer: TimerEntry, now = Date.now()): number => {
+    const mediaElapsed = getMediaElapsed(id);
+    if (mediaElapsed !== undefined) return mediaElapsed;
     const sessionSeconds = (now - timer.startedAt) / 1000;
     return Math.min(
       Math.floor(timer.accumulatedTime + Math.max(0, sessionSeconds)),
       timer.endElapsed ?? TIMER_MAX_DURATION_SECONDS
     );
-  }, []);
+  }, [getMediaElapsed]);
 
   const replaceActiveTimers = useCallback((timers: Record<string, TimerEntry>) => {
     activeTimersRef.current = timers;
@@ -98,7 +100,8 @@ const App: React.FC = () => {
   }, [habits]);
 
   // Sync elapsed time from active timers into logs
-  const syncTimersToLogs = useCallback((timers: Record<string, TimerEntry>, now = Date.now()) => {
+  const syncTimersToLogs = useCallback((timers: Record<string, TimerEntry>, now = Date.now(),
+    elapsedById = Object.fromEntries(Object.entries(timers).map(([id, timer]) => [id, computeElapsedTime(id, timer, now)]))) => {
     if (Object.keys(timers).length === 0) return;
     setLogs(prev => {
       const currentDate = getTodayInTimezone(userTimezone);
@@ -106,7 +109,7 @@ const App: React.FC = () => {
       for (const [id, timer] of Object.entries(timers)) {
         const date = timer.date || currentDate;
         const log = next[date] || { date, mood: 0, progress: {} };
-        const elapsed = computeElapsedTime(timer, now);
+        const elapsed = elapsedById[id];
         const p = log.progress[id] || { habitId: id, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
         const update = getProgressUpdateForTimer(id, elapsed);
         next[date] = { ...log, progress: { ...log.progress, [id]: { ...p, ...update } } };
@@ -185,11 +188,12 @@ const App: React.FC = () => {
         // Sync final times before resetting
         syncTimersToLogs(activeTimersRef.current);
         setToday(current);
+        for (const id of Object.keys(activeTimersRef.current)) stopSpeech(id);
         replaceActiveTimers({});
       }
     }, 60000);
     return () => clearInterval(timer);
-  }, [today, replaceActiveTimers, syncTimersToLogs, userTimezone]);
+  }, [today, replaceActiveTimers, stopSpeech, syncTimersToLogs, userTimezone]);
 
   // Recompute "today" immediately when user changes timezone.
   useEffect(() => {
@@ -205,10 +209,11 @@ const App: React.FC = () => {
     const sync = () => {
       const timers: Record<string, TimerEntry> = activeTimersRef.current;
       const now = Date.now();
-      syncTimersToLogs(timers, now);
+      const elapsedById = Object.fromEntries(Object.entries(timers).map(([id, timer]) => [id, computeElapsedTime(id, timer, now)]));
+      syncTimersToLogs(timers, now, elapsedById);
       const remaining = { ...timers };
       for (const [id, timer] of Object.entries(timers)) {
-        if (computeElapsedTime(timer, now) >= (timer.endElapsed ?? TIMER_MAX_DURATION_SECONDS)) {
+        if (elapsedById[id] >= (timer.endElapsed ?? TIMER_MAX_DURATION_SECONDS)) {
           delete remaining[id];
           stopSpeech(id);
         }
@@ -316,8 +321,8 @@ const App: React.FC = () => {
     if (duration) {
       timer.endElapsed = nextIntervalEnd(currentElapsed, duration);
       timer.date = today;
-      // Speak the first instruction directly from the Play gesture.
-      announce(habit, timer);
+      if (audioStatuses[habitId] === 'preparing') return;
+      if (!playMedia(habit, timer, () => stopTimer(habitId))) announce(habit, timer);
     }
     replaceActiveTimers({ ...activeTimersRef.current, [habitId]: timer });
   };
@@ -351,7 +356,7 @@ const App: React.FC = () => {
     const duration = getHabitIntervalDuration(habit);
     if (duration) {
       const timer = activeTimersRef.current[habitId];
-      const elapsed = timer ? computeElapsedTime(timer) : existingProgress.elapsedTime;
+      const elapsed = timer ? computeElapsedTime(habitId, timer) : existingProgress.elapsedTime;
       if (timer) stopTimer(habitId);
       updateHabitProgress(habitId, getProgressUpdateForTimer(habitId, nextIntervalEnd(elapsed, duration)));
       return;
@@ -419,7 +424,7 @@ const App: React.FC = () => {
     const duration = getHabitIntervalDuration(habit);
     if (duration) {
       const timer = activeTimersRef.current[habitId];
-      const elapsed = timer ? computeElapsedTime(timer) : existingProgress.elapsedTime;
+      const elapsed = timer ? computeElapsedTime(habitId, timer) : existingProgress.elapsedTime;
       if (timer) stopTimer(habitId);
       updateHabitProgress(habitId, getProgressUpdateForTimer(habitId, Math.max(0, elapsed - duration)));
       return;
@@ -538,6 +543,8 @@ const App: React.FC = () => {
             categories={categories}
             todayProgress={currentLog.progress}
             activeHabitIds={activeHabitIds}
+            intervalAudioStatuses={audioStatuses}
+            onRetryIntervalAudio={retryAudio}
             userTimezone={userTimezone}
             userWeekStart={userWeekStart}
             onUpdateProgress={updateHabitProgress}

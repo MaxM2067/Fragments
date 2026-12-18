@@ -6,12 +6,15 @@ import HabitGroup from './HabitGroup';
 import HeaderDashboard from './HeaderDashboard';
 import { LayoutGrid, Clock, Filter, Gem, DollarSign } from 'lucide-react';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
+import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
 interface Props {
   habits: Habit[];
   logs: Record<string, DailyLog>;
   todayProgress: Record<string, DailyProgress>;
   activeHabitIds: Set<string>;
+  intervalAudioStatuses?: Record<string, IntervalAudioStatus>;
+  onRetryIntervalAudio?: (id: string) => void;
   categories: Category[];
   userTimezone: string;
   userWeekStart: 'monday' | 'sunday';
@@ -29,6 +32,8 @@ const HabitList: React.FC<Props> = ({
   logs,
   todayProgress,
   activeHabitIds,
+  intervalAudioStatuses,
+  onRetryIntervalAudio,
   categories,
   userTimezone,
   userWeekStart,
@@ -320,6 +325,8 @@ const HabitList: React.FC<Props> = ({
                 categories={categories}
                 todayProgress={todayProgress}
                 activeHabitIds={activeHabitIds}
+                intervalAudioStatuses={intervalAudioStatuses}
+                onRetryIntervalAudio={onRetryIntervalAudio}
                 onUpdateProgress={onUpdateProgress}
                 onToggleTimer={onToggleTimer}
                 onIncrementCompletion={onIncrementCompletion}

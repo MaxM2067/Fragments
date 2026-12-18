@@ -2,10 +2,11 @@
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { Play, Pause, Check, Minus, Star, Gem, Pencil } from 'lucide-react';
+import { Play, Pause, Check, Minus, Star, Gem, Pencil, LoaderCircle } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
 import { formatTimerDuration, getHabitIntervalDuration, intervalSessionElapsed } from '../utils/intervalTimer';
+import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
 interface Props {
   readOnly?: boolean;
@@ -15,6 +16,8 @@ interface Props {
   category?: Category;
   progress?: DailyProgress;
   isRunning: boolean;
+  intervalAudioStatus?: IntervalAudioStatus;
+  onRetryIntervalAudio?: (id: string) => void;
   onUpdate: (habitId: string, update: Partial<DailyProgress>) => void;
   onToggleTimer: (habitId: string) => void;
   onIncrementCompletion: (habitId: string) => void;
@@ -118,6 +121,8 @@ const HabitCard: React.FC<Props> = ({
   category,
   progress,
   isRunning,
+  intervalAudioStatus,
+  onRetryIntervalAudio,
   onToggleTimer,
   onIncrementCompletion,
   onDecrementCompletion,
@@ -356,20 +361,36 @@ const HabitCard: React.FC<Props> = ({
                 )}
               </div>
             )}
+            {intervalAudioStatus === 'preparing' && !isRunning && (
+              <span role="status" className="text-[10px] text-slate-500">Preparing audio…</span>
+            )}
+            {intervalAudioStatus === 'unavailable' && (
+              <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500">
+                <span>Keep screen on · background audio unavailable</span>
+                {!isRunning && onRetryIntervalAudio && (
+                  <button type="button" className="min-h-8 px-1 text-emerald-700 font-semibold active:scale-95"
+                    onClick={e => { e.stopPropagation(); onRetryIntervalAudio(habit.id); }}>
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Check / Decrement buttons */}
           <div className="flex items-center gap-1 shrink-0 justify-end" onClick={(e) => e.stopPropagation()}>
             {hasTimer && !isDayCounter && (
                     <button
-                      disabled={readOnly}
-                      aria-label={`${isRunning ? "Pause" : "Start"} ${habit.name}`}
+                      disabled={readOnly || (!isRunning && intervalAudioStatus === 'preparing')}
+                      aria-label={`${isRunning ? "Pause" : intervalAudioStatus === 'preparing' ? "Preparing audio for" : "Start"} ${habit.name}`}
                       onClick={(e) => { e.stopPropagation(); onToggleTimer(habit.id); }}
                       className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 border transition-all ${isRunning
                         ? 'bg-amber-500 text-white shadow-sm border-amber-600/20'
                         : 'bg-slate-50 text-amber-500 border-amber-200/50'}`}
                     >
-                      {isRunning ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
+                      {isRunning ? <Pause size={16} fill="currentColor" /> : intervalAudioStatus === 'preparing'
+                        ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />
+                        : <Play size={16} fill="currentColor" className="ml-0.5" />}
                     </button>
             )}
             {isDayCounter ? (
