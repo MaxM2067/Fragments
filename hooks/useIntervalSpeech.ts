@@ -91,7 +91,8 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
   const prepare = useCallback((habit: Habit, retry = false) => {
     if (!getHabitIntervalDuration(habit) || !habit.intervalTimer) return;
     const locale = navigator.language || 'en-US';
-    const signature = JSON.stringify([1, locale, habit.intervalTimer]);
+    // Voice version 2 regenerates clips created with the previous male voice.
+    const signature = JSON.stringify([2, locale, habit.intervalTimer]);
     const existing = prepared.current.get(habit.id);
     if (existing?.signature === signature && (!retry || existing.status !== 'unavailable')) return;
     const item: PreparedAudio = { signature, status: 'preparing' };

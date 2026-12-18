@@ -8,8 +8,10 @@ async function synthesize(phrase: string, language: string, seconds: number) {
   const speech = await (engine ||= createEspeak());
   try {
     speech.setVoice({ language });
+    // Apply the same smooth female timbre while retaining the language and accent.
+    speech.setVoice(`${speech.voice!.name}+f5`);
   } catch {
-    speech.setVoice('en-us');
+    speech.setVoice('en-us+f5');
   }
   const { samples, sampleRate } = speech.synthesize(phrase);
   const length = Math.min(samples.length, seconds * sampleRate);
