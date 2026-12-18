@@ -157,8 +157,23 @@ export const getStorageEntriesByPrefix = async (prefix: string): Promise<Record<
 };
 
 export const setStorageValues = async (entries: Record<string, unknown>): Promise<void> => {
-    const tasks = Object.entries(entries).map(([key, value]) => setStorageValue(key, value));
-    await Promise.all(tasks);
+    if (isIndexedDbAvailable()) {
+        try {
+            const store = await readWriteTransaction();
+            await new Promise<void>((resolve, reject) => {
+                const transaction = store.transaction;
+                transaction.oncomplete = () => resolve();
+                transaction.onabort = () => reject(transaction.error || new Error('Storage transaction aborted.'));
+                for (const [key, value] of Object.entries(entries)) {
+                    store.put({ key, value } as StoredRecord);
+                }
+            });
+            return;
+        } catch {
+            // Keep the existing localStorage fallback.
+        }
+    }
+    for (const [key, value] of Object.entries(entries)) writeToLocalStorageFallback(key, value);
 };
 
 const parseForMigration = (raw: string): unknown => {

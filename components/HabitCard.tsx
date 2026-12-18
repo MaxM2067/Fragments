@@ -5,6 +5,7 @@ import { getIconById, isImageIcon } from '../constants';
 import { Play, Pause, Check, Minus, Star, Gem, Pencil } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
+import { formatTimerDuration, getHabitIntervalDuration, intervalSessionElapsed } from '../utils/intervalTimer';
 
 interface Props {
   readOnly?: boolean;
@@ -206,12 +207,6 @@ const HabitCard: React.FC<Props> = ({
         ? (stepsCount > 0 && stepsCompleted >= stepsCount)
         : completions > 0;
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   const handleIncrement = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowMinus(true);
@@ -219,10 +214,12 @@ const HabitCard: React.FC<Props> = ({
     onIncrementCompletion(habit.id);
   };
 
-  const goalSeconds = habit.goal && habit.goalFormat === 'min' ? habit.goal * 60 : 0;
+  const intervalDuration = getHabitIntervalDuration(habit);
+  const goalSeconds = intervalDuration || (habit.goal && habit.goalFormat === 'min' ? habit.goal * 60 : 0);
+  const displayedElapsed = intervalDuration ? intervalSessionElapsed(elapsedTime, intervalDuration, isRunning) : elapsedTime;
   const isGoalHabit = goalSeconds > 0 && !isMultiStep;
   const hasTimer = (isGoalHabit || habit.oneTimeValue) && !isMultiStep;
-  const progressPercent = isGoalHabit ? Math.min(100, (elapsedTime / goalSeconds) * 100) : (isActuallyCompleted ? 100 : 0);
+  const progressPercent = isGoalHabit ? Math.min(100, (displayedElapsed / goalSeconds) * 100) : (isActuallyCompleted ? 100 : 0);
 
   const displayCount = isMoneyGoal ? moneyEarned : (isMultiStep ? stepsCompleted : completions);
   const shouldShowCountBadge = isMoneyGoal ? displayCount > 0 : ((isMultiStep && displayCount > 0) || (!isMultiStep && displayCount >= 2));
@@ -346,8 +343,8 @@ const HabitCard: React.FC<Props> = ({
                   <div className="flex items-center gap-1.5 min-w-0">
 
                     <span className={`text-xs font-semibold tabular-nums truncate ${isRunning ? 'text-amber-500' : 'text-slate-400'}`}>
-                      {formatTime(elapsedTime)}
-                      {isGoalHabit && <span className="text-slate-300">/{habit.goal}m</span>}
+                      {formatTimerDuration(displayedElapsed)}
+                      {isGoalHabit && <span className="text-slate-300">/{intervalDuration ? formatTimerDuration(intervalDuration) : `${habit.goal}m`}</span>}
                     </span>
                   </div>
                 )}

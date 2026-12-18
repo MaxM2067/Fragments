@@ -3,8 +3,9 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS } from '../constants';
 import IconPicker from './IconPicker';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, Trash2 } from 'lucide-react';
+import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, Trash2, Plus } from 'lucide-react';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
+import { formatTimerDuration, getIntervalDuration } from '../utils/intervalTimer';
 
 interface Props {
   taskMode?: boolean;
@@ -43,6 +44,17 @@ const HabitForm: React.FC<Props> = ({
   const [stepValue, setStepValue] = useState<number | ''>(initialHabit?.stepValue || '');
   const [oneTimeValue, setOneTimeValue] = useState<number | ''>(initialHabit?.oneTimeValue || '');
   const [rewardValue, setRewardValue] = useState<number>(initialHabit?.rewardValue || 1);
+  const [intervals, setIntervals] = useState(() =>
+    (initialHabit?.intervalTimer?.intervals || [{ phrase: '', seconds: 5 }])
+      .map((interval, id) => ({ ...interval, seconds: String(interval.seconds), id })));
+  const nextIntervalId = React.useRef(intervals.length);
+  const [rounds, setRounds] = useState(String(initialHabit?.intervalTimer?.rounds || 1));
+  const intervalTimer = {
+    intervals: intervals.map(({ phrase, seconds }) => ({ phrase: phrase.trim(), seconds: Number(seconds) })),
+    rounds: Number(rounds),
+  };
+  const totalDuration = getIntervalDuration(intervalTimer);
+  const isIntervalTimer = habitType === 'interval_timer';
   const [isMain, setIsMain] = useState<boolean>(initialHabit?.isMain || false);
   const [dailyMinimum, setDailyMinimum] = useState<boolean>(initialHabit?.dailyMinimum || false);
   const [keepInListWhenDone, setKeepInListWhenDone] = useState<boolean>(initialHabit?.keepInListWhenDone || false);
@@ -84,14 +96,17 @@ const HabitForm: React.FC<Props> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const isMoneyGoal = goalFormat === '$';
+    if (isIntervalTimer && (!totalDuration || intervalTimer.intervals.some(interval => !interval.phrase))) return;
+    const isMoneyGoal = !isIntervalTimer && goalFormat === '$';
     const habitData: Habit = {
       id: initialHabit?.id || Math.random().toString(36).substr(2, 9),
       name: name.trim(), description, categoryId, icon,
-      repetition: 'daily', timeOfDay, stepType, goalFormat,
-      goal: goal === '' ? undefined : Number(goal),
-      stepValue: stepValue !== '' ? Number(stepValue) : (isMoneyGoal ? 1 : undefined),
-      oneTimeValue: oneTimeValue === '' ? undefined : Number(oneTimeValue),
+      repetition: 'daily', timeOfDay,
+      stepType: isIntervalTimer ? 'single' : stepType,
+      goalFormat: isIntervalTimer ? 'min' : goalFormat,
+      goal: isIntervalTimer ? totalDuration / 60 : goal === '' ? undefined : Number(goal),
+      stepValue: isIntervalTimer ? undefined : stepValue !== '' ? Number(stepValue) : (isMoneyGoal ? 1 : undefined),
+      oneTimeValue: isIntervalTimer || oneTimeValue === '' ? undefined : Number(oneTimeValue),
       rewardValue: isMoneyGoal ? 0 : Number(rewardValue),
       isMain,
       dailyMinimum,
@@ -99,6 +114,7 @@ const HabitForm: React.FC<Props> = ({
       notesTemplate: showNotesTemplate ? notesTemplate : undefined,
       createdAt: initialHabit?.createdAt || Date.now(),
       habitType,
+      intervalTimer: isIntervalTimer ? intervalTimer : undefined,
       dayCounterStartedAt: habitType === 'day_counter' ? (initialHabit?.dayCounterStartedAt || Date.now()) : undefined,
       dayCounterGoalDays: dayCounterGoalDays === '' ? undefined : Number(dayCounterGoalDays),
       dayCounterMilestoneSteps: dayCounterMilestoneSteps === '' ? undefined : Number(dayCounterMilestoneSteps),
@@ -339,6 +355,7 @@ const HabitForm: React.FC<Props> = ({
             <div className="flex gap-1.5 mt-1 flex-wrap">
               {pill('Times', habitType === 'standard' && goalFormat === 'times', () => { setHabitType('standard'); setGoalFormat('times'); })}
               {pill('Minutes', habitType === 'standard' && goalFormat === 'min', () => { setHabitType('standard'); setGoalFormat('min'); })}
+              {!taskMode && pill('Interval Timer', isIntervalTimer, () => setHabitType('interval_timer'))}
               {pill('$', habitType === 'standard' && goalFormat === '$', () => { setHabitType('standard'); setGoalFormat('$'); }, <DollarSign size={12} />)}
               {!taskMode && pill('Day Counter', habitType === 'day_counter', () => setHabitType('day_counter'))}
             </div>
@@ -411,6 +428,58 @@ const HabitForm: React.FC<Props> = ({
                   )}
                 </div>
               )}
+            </>
+          )}
+
+          {isIntervalTimer && (
+            <>
+              <div>
+                <label className={labelClass} htmlFor="interval-reward">Frag Value</label>
+                <input id="interval-reward" type="number" min="1" required value={rewardValue || ''}
+                  onChange={e => setRewardValue(Number(e.target.value))} className={inputClass} />
+              </div>
+              <div className="space-y-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_88px_44px] gap-2 px-1">
+                  <span className={labelClass}>Spoken phrase</span>
+                  <span className={labelClass}>Seconds</span>
+                </div>
+                {intervals.map((interval, index) => (
+                  <div key={interval.id} className="grid grid-cols-[minmax(0,1fr)_88px_44px] gap-2 items-center">
+                    <input type="text" aria-label={`Interval ${index + 1} phrase`} required pattern=".*\S.*"
+                      placeholder={index === 0 ? 'e.g. Up' : 'e.g. Down'}
+                      value={interval.phrase} className={`${inputClass} min-w-0`}
+                      onChange={e => setIntervals(current => current.map(item => item.id === interval.id ? { ...item, phrase: e.target.value } : item))} />
+                    <input type="number" aria-label={`Interval ${index + 1} seconds`} min="1" step="1" required
+                      value={interval.seconds} className={`${inputClass} min-w-0 px-2 tabular-nums`}
+                      onChange={e => setIntervals(current => current.map(item => item.id === interval.id ? { ...item, seconds: e.target.value } : item))} />
+                    <button type="button" aria-label={`Remove interval ${index + 1}`}
+                      disabled={intervals.length === 1}
+                      onClick={() => setIntervals(current => current.filter(item => item.id !== interval.id))}
+                      className="w-11 h-11 flex items-center justify-center rounded-block border border-[var(--color-border)] text-slate-500 disabled:opacity-30 active:scale-95">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => {
+                  const id = nextIntervalId.current++;
+                  setIntervals(current => [...current, { id, phrase: '', seconds: '5' }]);
+                }} className="flex items-center gap-2 min-h-11 text-sm font-semibold text-emerald-700 active:scale-95">
+                  <Plus size={16} /> Add interval
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 items-end">
+                <div>
+                  <label className={labelClass} htmlFor="interval-rounds">Rounds</label>
+                  <input id="interval-rounds" type="number" min="1" step="1" required
+                    value={rounds} onChange={e => setRounds(e.target.value)} className={inputClass} />
+                </div>
+                <div>
+                  <span className={labelClass}>Total time</span>
+                  <output aria-live="polite" className="block bg-slate-50 px-4 py-3 rounded-block border border-[var(--color-border)] font-semibold tabular-nums text-cozy-text">
+                    {totalDuration ? formatTimerDuration(totalDuration) : '—'}
+                  </output>
+                </div>
+              </div>
             </>
           )}
 

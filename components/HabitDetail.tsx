@@ -11,6 +11,7 @@ import {
     parseDateString
 } from '../utils/dateUtils';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
+import { getHabitIntervalDuration, formatTimerDuration } from '../utils/intervalTimer';
 import {
     BarChart,
     Bar,
@@ -254,10 +255,16 @@ const HabitDetail: React.FC<Props> = ({
     const [weekOffset, setWeekOffset] = useState(0);
     const weekDays = useMemo(() => getWeekDaysInTimezone(weekOffset, userTimezone, userWeekStart), [weekOffset, userTimezone, userWeekStart]);
 
+    const intervalDuration = getHabitIntervalDuration(habit);
+    const goalValue = intervalDuration || (habit.stepType === 'multiple' && habit.goal && habit.stepValue
+        ? Math.floor(habit.goal / habit.stepValue)
+        : habit.goal || 0);
+
     const getDayValue = (date: string) => {
         const progress = logs[date]?.progress?.[habit.id];
         if (!progress) return 0;
 
+        if (intervalDuration) return progress.elapsedTime;
         if (habit.goalFormat === 'min') {
             const mins = Math.floor(progress.elapsedTime / 60);
             if (mins > 0) return mins;
@@ -368,6 +375,7 @@ const HabitDetail: React.FC<Props> = ({
     }, [logs, habit, userTimezone, userWeekStart, weekOffset, calendarDate]);
 
     const formatValue = (val: number, isTotal?: boolean) => {
+        if (intervalDuration) return formatTimerDuration(val);
         if (habit.goalFormat === 'min') {
             if (val === 0) return '0m';
             const h = Math.floor(val / 60);
@@ -606,9 +614,6 @@ const HabitDetail: React.FC<Props> = ({
                                                 <BarChart data={chartData} margin={{ top: 45, right: 10, left: 0, bottom: 20 }}>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                                                     {(() => {
-                                                        const goalValue = habit.stepType === 'multiple' && habit.goal && habit.stepValue
-                                                            ? Math.floor(habit.goal / habit.stepValue)
-                                                            : habit.goal;
 
                                                         if (goalValue && goalValue > 0) {
                                                             return (
@@ -641,9 +646,6 @@ const HabitDetail: React.FC<Props> = ({
                                                         }}
                                                     />
                                                     <YAxis hide domain={[0, (dataMax: number) => {
-                                                        const goalValue = habit.stepType === 'multiple' && habit.goal && habit.stepValue
-                                                            ? Math.floor(habit.goal / habit.stepValue)
-                                                            : (habit.goal || 0);
                                                         const max = Math.max(dataMax, goalValue, 1);
                                                         return max * 1.2;
                                                     }]} />
@@ -668,9 +670,6 @@ const HabitDetail: React.FC<Props> = ({
                                                         label={{
                                                             position: 'top',
                                                             content: (props: any) => {
-                                                                const goalValue = habit.stepType === 'multiple' && habit.goal && habit.stepValue
-                                                                    ? Math.floor(habit.goal / habit.stepValue)
-                                                                    : (habit.goal || 0);
                                                                 const isMet = goalValue > 0 && props.value >= goalValue;
                                                                 return (
                                                                     <g transform={`translate(${props.x + props.width / 2},${props.y})`}>
@@ -755,7 +754,7 @@ const HabitDetail: React.FC<Props> = ({
                                                         </span>
                                                         {val > 0 && (
                                                             <span className={`font-medium leading-none transition-colors text-white ${habit.stepType === 'multiple' ? 'text-sm' : 'text-base'}`}>
-                                                                {habit.goalFormat === 'min' ? `${val}m` : val === 1 && habit.goalFormat !== '$' ? '✓' : val}
+                                                                {intervalDuration ? formatTimerDuration(val) : habit.goalFormat === 'min' ? `${val}m` : val === 1 && habit.goalFormat !== '$' ? '✓' : val}
                                                             </span>
                                                         )}
                                                     </div>

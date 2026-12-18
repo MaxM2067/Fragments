@@ -9,7 +9,24 @@ export interface Category {
 
 export type GoalFormat = 'min' | 'times' | '$';
 export type StepType = 'single' | 'multiple';
-export type HabitType = 'standard' | 'day_counter';
+export type HabitType = 'standard' | 'day_counter' | 'interval_timer';
+
+export interface TimerInterval {
+  phrase: string;
+  seconds: number;
+}
+
+export interface IntervalTimer {
+  intervals: TimerInterval[];
+  rounds: number;
+}
+
+export interface HabitTimerEntry {
+  startedAt: number;
+  accumulatedTime: number;
+  endElapsed?: number; // Stop at the end of the current interval workout.
+  date?: string; // Day on which an interval workout was started.
+}
 
 export interface Habit {
   id: string;
@@ -31,7 +48,8 @@ export interface Habit {
   notesTemplate?: string;
   createdAt: number;
   // Day Counter fields
-  habitType?: HabitType; // 'standard' (default) | 'day_counter'
+  habitType?: HabitType;
+  intervalTimer?: IntervalTimer;
   dayCounterStartedAt?: number; // unix ms — start of current run
   dayCounterGoalDays?: number; // optional day target
   dayCounterMilestoneSteps?: number; // how many equal milestone segments

@@ -177,3 +177,8 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 
 ## Detail header icons (2026-12-17)
 - The shared Notes/Stats detail header displays the selected task/habit icon before its name at every viewport width, including phones narrower than 420px. The old mobile CSS rule hiding this icon is removed. The icon keeps its fixed 32px slot while long names truncate; 3D and flag icons retain transparent backgrounds.
+
+## Habit interval timers (2026-12-18)
+- Habits offer an Interval Timer goal format with ordered spoken phrases, positive whole-second interval durations and a round count. Total time is the sum of the interval durations multiplied by the round count. The timer configuration is stored with the habit and included in backups.
+- The regular habit card's Play/Pause button runs the interval sequence and its existing continuous icon ring tracks the full workout. The inline counter displays session elapsed and total time in minutes and seconds. A completed session stops automatically, awards the configured fragments once and allows another session with the same routine.
+- Speech uses browser speech synthesis. Cues are issued at timestamp-based interval boundaries while the browser executes the app, including when another app screen is open. Returning to the tab restores the current phase without replaying past cues. Pause, deletion and editing stop the active cue. Interval timers persist their session endpoint alongside their start timestamp, and their elapsed progress and active timer state are saved together.

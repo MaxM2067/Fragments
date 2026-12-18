@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
-import { ViewState, Habit, Category, DailyLog, DailyProgress, Task } from './types';
+import { ViewState, Habit, Category, DailyLog, DailyProgress, Task, HabitTimerEntry } from './types';
 import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
 import HabitList from './components/HabitList';
 import Settings from './components/Settings';
@@ -9,9 +9,11 @@ import BottomNav from './components/BottomNav';
 import Tasks from './components/Tasks';
 import TaskForm from './components/TaskForm';
 import { useTasks } from './hooks/useTasks';
+import { useIntervalSpeech } from './hooks/useIntervalSpeech';
+import { getHabitIntervalDuration, nextIntervalEnd } from './utils/intervalTimer';
 import { taskRecordsToLogs } from './utils/taskUtils';
 import { getTodayInTimezone } from './utils/dateUtils';
-import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, STORAGE_KEYS } from './utils/storage';
+import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, setStorageValues, STORAGE_KEYS } from './utils/storage';
 
 const Statistics = lazy(() => import('./components/Statistics'));
 const HabitDetail = lazy(() => import('./components/HabitDetail'));
@@ -35,31 +37,36 @@ const App: React.FC = () => {
 
 
   // Timestamp-based active timers: { habitId: { startedAt: ms, accumulatedTime: seconds } }
-  type TimerEntry = { startedAt: number; accumulatedTime: number };
+  type TimerEntry = HabitTimerEntry;
   const [activeTimers, setActiveTimers] = useState<Record<string, TimerEntry>>({});
-  const activeTimersRef = useRef(activeTimers);
-  activeTimersRef.current = activeTimers;
+  const activeTimersRef = useRef<Record<string, TimerEntry>>(activeTimers);
+  const { announce, stopSpeech } = useIntervalSpeech(habits, activeTimers);
 
   // Derive activeHabitIds set for child components
   const activeHabitIds = useMemo(() => new Set(Object.keys(activeTimers)), [activeTimers]);
 
   // Compute real elapsed time for a timer from timestamps
-  const computeElapsedTime = useCallback((timer: TimerEntry): number => {
-    const sessionSeconds = (Date.now() - timer.startedAt) / 1000;
+  const computeElapsedTime = useCallback((timer: TimerEntry, now = Date.now()): number => {
+    const sessionSeconds = (now - timer.startedAt) / 1000;
     return Math.min(
-      Math.floor(timer.accumulatedTime + sessionSeconds),
-      TIMER_MAX_DURATION_SECONDS
+      Math.floor(timer.accumulatedTime + Math.max(0, sessionSeconds)),
+      timer.endElapsed ?? TIMER_MAX_DURATION_SECONDS
     );
   }, []);
 
-  // Persist active timers to IndexedDB
-  const saveActiveTimers = useCallback((timers: Record<string, TimerEntry>) => {
-    void setStorageValue(STORAGE_KEYS.activeTimers, timers);
+  const replaceActiveTimers = useCallback((timers: Record<string, TimerEntry>) => {
+    activeTimersRef.current = timers;
+    setActiveTimers(timers);
   }, []);
 
   // Helper to calculate progress updates for timer-based habits
   const getProgressUpdateForTimer = useCallback((habitId: string, elapsed: number) => {
     const habit = habits.find(h => h.id === habitId);
+    const intervalDuration = getHabitIntervalDuration(habit);
+    if (intervalDuration) {
+      const completions = Math.floor(elapsed / intervalDuration) * (habit.rewardValue || 1);
+      return { elapsedTime: elapsed, completions, completed: completions > 0 };
+    }
     if (!habit || habit.goalFormat !== 'min') return { elapsedTime: elapsed };
 
     const isMultiStep = habit.stepType === 'multiple';
@@ -91,49 +98,31 @@ const App: React.FC = () => {
   }, [habits]);
 
   // Sync elapsed time from active timers into logs
-  const syncTimersToLogs = useCallback((timers: Record<string, TimerEntry>) => {
+  const syncTimersToLogs = useCallback((timers: Record<string, TimerEntry>, now = Date.now()) => {
     if (Object.keys(timers).length === 0) return;
     setLogs(prev => {
-      const todayStr = getTodayInTimezone(userTimezone);
-      const existingLog = prev[todayStr] || { date: todayStr, mood: 0, progress: {} };
-      const newProgress = { ...existingLog.progress };
-
+      const currentDate = getTodayInTimezone(userTimezone);
+      const next = { ...prev };
       for (const [id, timer] of Object.entries(timers)) {
-        const elapsed = computeElapsedTime(timer);
-        const p = newProgress[id] || { habitId: id, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
+        const date = timer.date || currentDate;
+        const log = next[date] || { date, mood: 0, progress: {} };
+        const elapsed = computeElapsedTime(timer, now);
+        const p = log.progress[id] || { habitId: id, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
         const update = getProgressUpdateForTimer(id, elapsed);
-        newProgress[id] = { ...p, ...update };
+        next[date] = { ...log, progress: { ...log.progress, [id]: { ...p, ...update } } };
       }
-
-      return { ...prev, [todayStr]: { ...existingLog, progress: newProgress } };
+      return next;
     });
   }, [computeElapsedTime, getProgressUpdateForTimer, userTimezone]);
 
-  // Stop a timer and finalize its elapsed time in logs
   const stopTimer = useCallback((habitId: string) => {
-    setActiveTimers(prev => {
-      const timer = prev[habitId];
-      if (!timer) return prev;
-      // Finalize elapsed time in logs
-      const elapsed = computeElapsedTime(timer);
-      setLogs(logsPrev => {
-        const todayStr = getTodayInTimezone(userTimezone);
-        const existingLog = logsPrev[todayStr] || { date: todayStr, mood: 0, progress: {} };
-        const p = existingLog.progress[habitId] || { habitId, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
-        const update = getProgressUpdateForTimer(habitId, elapsed);
-        return {
-          ...logsPrev,
-          [todayStr]: {
-            ...existingLog,
-            progress: { ...existingLog.progress, [habitId]: { ...p, ...update } }
-          }
-        };
-      });
-      const { [habitId]: _, ...rest } = prev;
-      saveActiveTimers(rest);
-      return rest;
-    });
-  }, [computeElapsedTime, getProgressUpdateForTimer, saveActiveTimers, userTimezone]);
+    const timer = activeTimersRef.current[habitId];
+    if (!timer) return;
+    syncTimersToLogs({ [habitId]: timer });
+    stopSpeech(habitId);
+    const { [habitId]: _, ...rest } = activeTimersRef.current;
+    replaceActiveTimers(rest);
+  }, [replaceActiveTimers, stopSpeech, syncTimersToLogs]);
 
   // Hydrate persisted app state and migrate legacy localStorage data on first load.
   useEffect(() => {
@@ -170,11 +159,15 @@ const App: React.FC = () => {
       for (const [id, timer] of Object.entries(activeCandidates)) {
         if (!timer || typeof timer.startedAt !== 'number' || typeof timer.accumulatedTime !== 'number') continue;
         const elapsed = Math.floor(timer.accumulatedTime + (Date.now() - timer.startedAt) / 1000);
-        if (elapsed < TIMER_MAX_DURATION_SECONDS) stillActive[id] = timer;
+        const habit = Array.isArray(savedHabits) ? savedHabits.find(h => h.id === id) : undefined;
+        if (getHabitIntervalDuration(habit) && Number.isFinite(timer.endElapsed)) {
+          // Keep finished sessions until their final progress has been recorded.
+          stillActive[id] = timer;
+        } else if (elapsed < TIMER_MAX_DURATION_SECONDS) stillActive[id] = timer;
       }
 
+      activeTimersRef.current = stillActive;
       setActiveTimers(stillActive);
-      await setStorageValue(STORAGE_KEYS.activeTimers, stillActive);
       setIsHydrated(true);
     };
 
@@ -192,12 +185,11 @@ const App: React.FC = () => {
         // Sync final times before resetting
         syncTimersToLogs(activeTimersRef.current);
         setToday(current);
-        setActiveTimers({});
-        saveActiveTimers({});
+        replaceActiveTimers({});
       }
     }, 60000);
     return () => clearInterval(timer);
-  }, [today, saveActiveTimers, syncTimersToLogs]);
+  }, [today, replaceActiveTimers, syncTimersToLogs, userTimezone]);
 
   // Recompute "today" immediately when user changes timezone.
   useEffect(() => {
@@ -207,47 +199,33 @@ const App: React.FC = () => {
     setToday(current);
   }, [today, syncTimersToLogs, userTimezone]);
 
-  // UI refresh interval — only for display, not for time accumulation
+  // Update from timestamps on each display tick and whenever the tab returns.
   useEffect(() => {
-    if (Object.keys(activeTimers).length === 0) return;
-
-    const interval = setInterval(() => {
-      // Check for auto-stop (2h limit)
-      const timersRef = activeTimersRef.current;
-      for (const [id, timer] of Object.entries(timersRef)) {
-        const elapsed = computeElapsedTime(timer);
-        if (elapsed >= TIMER_MAX_DURATION_SECONDS) {
-          stopTimer(id);
+    if (!isHydrated || Object.keys(activeTimers).length === 0) return;
+    const sync = () => {
+      const timers: Record<string, TimerEntry> = activeTimersRef.current;
+      const now = Date.now();
+      syncTimersToLogs(timers, now);
+      const remaining = { ...timers };
+      for (const [id, timer] of Object.entries(timers)) {
+        if (computeElapsedTime(timer, now) >= (timer.endElapsed ?? TIMER_MAX_DURATION_SECONDS)) {
+          delete remaining[id];
+          stopSpeech(id);
         }
       }
-      // Sync current elapsed times into logs for display
-      syncTimersToLogs(activeTimersRef.current);
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [activeTimers, computeElapsedTime, stopTimer, syncTimersToLogs]);
-
-  // Visibility change — recalculate elapsed when tab becomes visible again
-  useEffect(() => {
+      if (Object.keys(remaining).length !== Object.keys(timers).length) replaceActiveTimers(remaining);
+    };
+    sync();
+    const interval = setInterval(sync, 1000);
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        const timers = activeTimersRef.current;
-        if (Object.keys(timers).length === 0) return;
-
-        // Check for 2h auto-stop
-        for (const [id, timer] of Object.entries(timers)) {
-          const elapsed = computeElapsedTime(timer);
-          if (elapsed >= TIMER_MAX_DURATION_SECONDS) {
-            stopTimer(id);
-          }
-        }
-        // Sync all remaining active timers
-        syncTimersToLogs(activeTimersRef.current);
-      }
+      if (document.visibilityState === 'visible') sync();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [computeElapsedTime, stopTimer, syncTimersToLogs]);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [activeTimers, computeElapsedTime, isHydrated, replaceActiveTimers, stopSpeech, syncTimersToLogs]);
 
   // Save app data after initial hydration.
   useEffect(() => {
@@ -256,11 +234,14 @@ const App: React.FC = () => {
       setStorageValue(STORAGE_KEYS.habits, habits),
       setStorageValue(STORAGE_KEYS.categories, categories),
       setStorageValue(STORAGE_KEYS.taskCategories, taskCategories),
-      setStorageValue(STORAGE_KEYS.logs, logs),
+      setStorageValues({
+        [STORAGE_KEYS.logs]: logs,
+        [STORAGE_KEYS.activeTimers]: activeTimers,
+      }),
       setStorageValue(STORAGE_KEYS.timezone, userTimezone),
       setStorageValue(STORAGE_KEYS.weekStart, userWeekStart),
     ]);
-  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart]);
+  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart, activeTimers]);
 
   const syncDayCounters = React.useCallback(() => {
     setLogs(prev => {
@@ -323,38 +304,22 @@ const App: React.FC = () => {
   }, [logs, today]);
 
   const toggleTimer = (habitId: string) => {
-    setActiveTimers(prev => {
-      if (prev[habitId]) {
-        // Stopping: finalize elapsed time
-        const timer = prev[habitId];
-        const elapsed = computeElapsedTime(timer);
-        setLogs(logsPrev => {
-          const existingLog = logsPrev[today] || { date: today, mood: 0, progress: {} };
-          const p = existingLog.progress[habitId] || { habitId, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
-          const update = getProgressUpdateForTimer(habitId, elapsed);
-          return {
-            ...logsPrev,
-            [today]: {
-              ...existingLog,
-              progress: { ...existingLog.progress, [habitId]: { ...p, ...update } }
-            }
-          };
-        });
-        const { [habitId]: _, ...rest } = prev;
-        saveActiveTimers(rest);
-        return rest;
-      } else {
-        // Starting: record current timestamp and current accumulated time
-        const currentLog = logs[today] || { date: today, mood: 0, progress: {} };
-        const currentElapsed = currentLog.progress[habitId]?.elapsedTime || 0;
-        const newTimers = {
-          ...prev,
-          [habitId]: { startedAt: Date.now(), accumulatedTime: currentElapsed }
-        };
-        saveActiveTimers(newTimers);
-        return newTimers;
-      }
-    });
+    if (activeTimersRef.current[habitId]) {
+      stopTimer(habitId);
+      return;
+    }
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return;
+    const currentElapsed = currentLog.progress[habitId]?.elapsedTime || 0;
+    const duration = getHabitIntervalDuration(habit);
+    const timer: TimerEntry = { startedAt: Date.now(), accumulatedTime: currentElapsed };
+    if (duration) {
+      timer.endElapsed = nextIntervalEnd(currentElapsed, duration);
+      timer.date = today;
+      // Speak the first instruction directly from the Play gesture.
+      announce(habit, timer);
+    }
+    replaceActiveTimers({ ...activeTimersRef.current, [habitId]: timer });
   };
 
   const updateHabitProgress = (habitId: string, update: Partial<DailyProgress>) => {
@@ -382,6 +347,15 @@ const App: React.FC = () => {
     const isMoneyGoal = habit.goalFormat === '$';
     const isMultiStep = habit.stepType === 'multiple';
     const existingProgress = currentLog.progress[habitId] || { habitId, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
+
+    const duration = getHabitIntervalDuration(habit);
+    if (duration) {
+      const timer = activeTimersRef.current[habitId];
+      const elapsed = timer ? computeElapsedTime(timer) : existingProgress.elapsedTime;
+      if (timer) stopTimer(habitId);
+      updateHabitProgress(habitId, getProgressUpdateForTimer(habitId, nextIntervalEnd(elapsed, duration)));
+      return;
+    }
 
     if (habit.goalFormat === 'min') {
       const stepSecs = isMultiStep
@@ -442,6 +416,15 @@ const App: React.FC = () => {
     const existingProgress = currentLog.progress[habitId];
     if (!existingProgress) return;
 
+    const duration = getHabitIntervalDuration(habit);
+    if (duration) {
+      const timer = activeTimersRef.current[habitId];
+      const elapsed = timer ? computeElapsedTime(timer) : existingProgress.elapsedTime;
+      if (timer) stopTimer(habitId);
+      updateHabitProgress(habitId, getProgressUpdateForTimer(habitId, Math.max(0, elapsed - duration)));
+      return;
+    }
+
     if (habit.goalFormat === 'min') {
       const stepSecs = isMultiStep
         ? (habit.stepValue || 1) * 60
@@ -497,10 +480,15 @@ const App: React.FC = () => {
 
   const handleSkipHabit = (habitId: string) => {
     const existingProgress = currentLog.progress[habitId];
+    if (!existingProgress?.skipped && getHabitIntervalDuration(habits.find(h => h.id === habitId))) stopTimer(habitId);
     updateHabitProgress(habitId, { skipped: !existingProgress?.skipped });
   };
 
   const saveHabit = (habit: Habit) => {
+    const previous = habits.find(h => h.id === habit.id);
+    if (previous && (previous.habitType === 'interval_timer' || habit.habitType === 'interval_timer')) {
+      stopTimer(habit.id);
+    }
     setHabits(prev => {
       const exists = prev.some(h => h.id === habit.id);
       if (exists) {
@@ -521,12 +509,11 @@ const App: React.FC = () => {
     const habit = habits.find(item => item.id === id);
     if (!habit || !window.confirm(`Delete “${habit.name}”? This cannot be undone.`)) return;
     setHabits(prev => prev.filter(h => h.id !== id));
-    setActiveTimers(prev => {
-      if (!prev[id]) return prev;
-      const { [id]: _, ...rest } = prev;
-      saveActiveTimers(rest);
-      return rest;
-    });
+    if (activeTimersRef.current[id]) {
+      stopSpeech(id);
+      const { [id]: _, ...rest } = activeTimersRef.current;
+      replaceActiveTimers(rest);
+    }
     setEditingHabitId(null);
     setViewingHabitId(null);
     setView('habits');

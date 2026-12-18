@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run build",
-    "test:tasks": "node --experimental-strip-types --test utils/taskUtils.test.ts"
+    "test:tasks": "node --experimental-strip-types --test utils/taskUtils.test.ts",
+    "test:intervals": "node --experimental-strip-types --test utils/intervalTimer.test.ts"
   },
   "dependencies": {
     "recharts": "^3.7.0",
