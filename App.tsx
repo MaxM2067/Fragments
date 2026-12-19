@@ -11,6 +11,8 @@ import TaskForm from './components/TaskForm';
 import { useTasks } from './hooks/useTasks';
 import { useIntervalSpeech } from './hooks/useIntervalSpeech';
 import { getHabitIntervalDuration, nextIntervalEnd } from './utils/intervalTimer';
+import { DEFAULT_INTERVAL_SPEECH, normalizeIntervalSpeech } from './utils/intervalVoices';
+import type { IntervalSpeechSettings } from './utils/intervalVoices';
 import { taskRecordsToLogs } from './utils/taskUtils';
 import { getTodayInTimezone } from './utils/dateUtils';
 import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, setStorageValues, STORAGE_KEYS } from './utils/storage';
@@ -26,6 +28,7 @@ const App: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [userTimezone, setUserTimezone] = useState<string>(Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [userWeekStart, setUserWeekStart] = useState<'monday' | 'sunday'>('monday');
+  const [intervalSpeech, setIntervalSpeech] = useState<IntervalSpeechSettings>(DEFAULT_INTERVAL_SPEECH);
   const [logs, setLogs] = useState<Record<string, DailyLog>>({});
   const [today, setToday] = useState(() => getTodayInTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone));
   const [isHydrated, setIsHydrated] = useState(false);
@@ -40,7 +43,7 @@ const App: React.FC = () => {
   type TimerEntry = HabitTimerEntry;
   const [activeTimers, setActiveTimers] = useState<Record<string, TimerEntry>>({});
   const activeTimersRef = useRef<Record<string, TimerEntry>>(activeTimers);
-  const { announce, stopSpeech, audioStatuses, playMedia, getMediaElapsed, retryAudio } = useIntervalSpeech(habits, activeTimers);
+  const { announce, stopSpeech, audioStatuses, playMedia, getMediaElapsed, retryAudio } = useIntervalSpeech(habits, activeTimers, intervalSpeech);
 
   // Derive activeHabitIds set for child components
   const activeHabitIds = useMemo(() => new Set(Object.keys(activeTimers)), [activeTimers]);
@@ -132,7 +135,7 @@ const App: React.FC = () => {
     let isCancelled = false;
     const hydrateState = async () => {
       await migrateLocalStorageToIndexedDb();
-      const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers, savedTaskCategories] = await Promise.all([
+      const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers, savedTaskCategories, savedIntervalSpeech] = await Promise.all([
         getStorageValue<Habit[]>(STORAGE_KEYS.habits),
         getStorageValue<Category[]>(STORAGE_KEYS.categories),
         getStorageValue<Record<string, DailyLog>>(STORAGE_KEYS.logs),
@@ -140,6 +143,7 @@ const App: React.FC = () => {
         getStorageValue<'monday' | 'sunday'>(STORAGE_KEYS.weekStart),
         getStorageValue<Record<string, TimerEntry>>(STORAGE_KEYS.activeTimers),
         getStorageValue<Category[]>(STORAGE_KEYS.taskCategories),
+        getStorageValue<IntervalSpeechSettings>(STORAGE_KEYS.intervalSpeech),
       ]);
 
       if (isCancelled) return;
@@ -155,6 +159,7 @@ const App: React.FC = () => {
       setLogs(savedLogs && typeof savedLogs === 'object' ? savedLogs : {});
       setUserTimezone(resolvedTimezone);
       setUserWeekStart(resolvedWeekStart);
+      setIntervalSpeech(normalizeIntervalSpeech(savedIntervalSpeech));
       setToday(getTodayInTimezone(resolvedTimezone));
 
       const activeCandidates = savedTimers && typeof savedTimers === 'object' ? savedTimers : {};
@@ -245,8 +250,9 @@ const App: React.FC = () => {
       }),
       setStorageValue(STORAGE_KEYS.timezone, userTimezone),
       setStorageValue(STORAGE_KEYS.weekStart, userWeekStart),
+      setStorageValue(STORAGE_KEYS.intervalSpeech, intervalSpeech),
     ]);
-  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart, activeTimers]);
+  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart, activeTimers, intervalSpeech]);
 
   const syncDayCounters = React.useCallback(() => {
     setLogs(prev => {
@@ -592,6 +598,9 @@ const App: React.FC = () => {
             setUserTimezone={setUserTimezone}
             userWeekStart={userWeekStart}
             setUserWeekStart={setUserWeekStart}
+            intervalSpeech={intervalSpeech}
+            setIntervalSpeech={setIntervalSpeech}
+            intervalTimerRunning={habits.some(habit => activeHabitIds.has(habit.id) && getHabitIntervalDuration(habit) > 0)}
           />
         );
       case 'add-habit':

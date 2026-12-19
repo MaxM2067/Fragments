@@ -37,6 +37,7 @@ const PREFERENCE_KEYS = [
     STORAGE_KEYS.headerCollapsed,
     STORAGE_KEYS.detailTab,
     STORAGE_KEYS.showFullMonth,
+    STORAGE_KEYS.intervalSpeech,
 ] as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

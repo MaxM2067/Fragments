@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Category } from '../types';
 import { Globe, ChevronDown, Download, Upload } from 'lucide-react';
 import CategoryManager from './CategoryManager';
+import IntervalVoiceSettings from './IntervalVoiceSettings';
+import type { IntervalSpeechSettings } from '../utils/intervalVoices';
 import { getTimezoneLabel, getTimezoneOffset, getTimeInTimezone } from '../utils/dateUtils';
 import { applyBackup, buildBackup, parseBackup } from '../utils/backup';
 
@@ -14,9 +16,12 @@ interface Props {
   setUserTimezone: (tz: string) => void;
   userWeekStart: 'monday' | 'sunday';
   setUserWeekStart: (start: 'monday' | 'sunday') => void;
+  intervalSpeech: IntervalSpeechSettings;
+  setIntervalSpeech: (settings: IntervalSpeechSettings) => void;
+  intervalTimerRunning: boolean;
 }
 
-const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart }) => {
+const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning }) => {
   const [currentTime, setCurrentTime] = useState(() => getTimeInTimezone(userTimezone));
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -88,6 +93,7 @@ const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categori
 
       <CategoryManager title="Habit categories" categories={categories} setCategories={setCategories} />
       <CategoryManager title="Task categories" categories={taskCategories} setCategories={setTaskCategories} />
+      <IntervalVoiceSettings value={intervalSpeech} onSave={setIntervalSpeech} timerRunning={intervalTimerRunning} />
 
       <div className="space-y-3">
         <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide px-2">Timezone</h3>

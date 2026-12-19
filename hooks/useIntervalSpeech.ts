@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Habit, HabitTimerEntry, IntervalTimer } from '../types';
 import { getHabitIntervalDuration, getIntervalPhase, intervalSessionElapsed } from '../utils/intervalTimer';
-import { buildIntervalAudio, cueLanguage } from '../utils/intervalAudio';
+import { buildIntervalAudio, cueLanguage, createIntervalClip } from '../utils/intervalAudio';
+import type { IntervalSpeechSettings } from '../utils/intervalVoices';
 import { getStorageValue, removeStorageValue, setStorageValue } from '../utils/storage';
 
 export type IntervalAudioStatus = 'preparing' | 'ready' | 'unavailable';
@@ -12,39 +13,27 @@ type MediaPlayback = { audio: HTMLAudioElement; url: string; workoutStart: numbe
 
 const cacheKey = (id: string) => `habitly_interval_audio_${id}`;
 
-async function prepareTrack(id: string, timer: IntervalTimer, signature: string, locale: string) {
+async function prepareTrack(id: string, timer: IntervalTimer, signature: string, locale: string, settings: IntervalSpeechSettings) {
   const cached = await getStorageValue<CachedAudio>(cacheKey(id));
   if (cached?.signature === signature && Array.isArray(cached.clips) && cached.clips.length === timer.intervals.length &&
       cached.clips.every(clip => clip instanceof Blob && clip.size > 0 && clip.size % 2 === 0)) {
-    return buildIntervalAudio(timer, cached.clips);
+    return { track: buildIntervalAudio(timer, cached.clips) };
   }
 
   const clips: Blob[] = [];
   const requested = new Map<string, Blob>();
   for (const interval of timer.intervals) {
     const phrase = interval.phrase;
-    const language = cueLanguage(phrase, locale);
+    const language = cueLanguage(phrase, locale, settings.pronunciation);
     const key = JSON.stringify([phrase, interval.seconds, language]);
     let clip = requested.get(key);
     if (!clip) {
-      const response = await fetch('/api/interval-speech', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phrase, language, seconds: interval.seconds }),
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok || !response.headers.get('Content-Type')?.includes('application/octet-stream')) {
-        throw new Error('Could not prepare spoken interval');
-      }
-      clip = await response.blob();
-      if (!clip.size || clip.size % 2 !== 0) throw new Error('Invalid interval audio');
+      clip = await createIntervalClip(phrase, interval.seconds, language, settings.voice);
       requested.set(key, clip);
     }
     clips.push(clip);
   }
-  const track = buildIntervalAudio(timer, clips);
-  // Cache only the spoken clips; the long silence and repeat blocks are regenerated locally.
-  void setStorageValue(cacheKey(id), { signature, clips }).catch(() => {});
-  return track;
+  return { track: buildIntervalAudio(timer, clips), clips };
 }
 
 function setPlaybackSession(active: boolean) {
@@ -58,7 +47,7 @@ function setPlaybackSession(active: boolean) {
   }
 }
 
-export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitTimerEntry>) {
+export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitTimerEntry>, settings: IntervalSpeechSettings) {
   const prepared = useRef(new Map<string, PreparedAudio>());
   const sessions = useRef(new Map<string, MediaPlayback>());
   const [audioStatuses, setAudioStatuses] = useState<Record<string, IntervalAudioStatus>>({});
@@ -91,24 +80,25 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
   const prepare = useCallback((habit: Habit, retry = false) => {
     if (!getHabitIntervalDuration(habit) || !habit.intervalTimer) return;
     const locale = navigator.language || 'en-US';
-    // Voice version 2 regenerates clips created with the previous male voice.
-    const signature = JSON.stringify([2, locale, habit.intervalTimer]);
+    const signature = JSON.stringify([3, locale, settings, habit.intervalTimer]);
     const existing = prepared.current.get(habit.id);
     if (existing?.signature === signature && (!retry || existing.status !== 'unavailable')) return;
     const item: PreparedAudio = { signature, status: 'preparing' };
     prepared.current.set(habit.id, item);
     setAudioStatuses(previous => ({ ...previous, [habit.id]: 'preparing' }));
-    void prepareTrack(habit.id, habit.intervalTimer, signature, locale).then(track => {
+    void prepareTrack(habit.id, habit.intervalTimer, signature, locale, settings).then(({ track, clips }) => {
       if (prepared.current.get(habit.id) !== item) return;
       item.status = 'ready';
       item.track = track;
+      // Only the current voice/configuration may replace the cached clips.
+      if (clips) void setStorageValue(cacheKey(habit.id), { signature, clips }).catch(() => {});
       setAudioStatuses(previous => ({ ...previous, [habit.id]: 'ready' }));
     }).catch(() => {
       if (prepared.current.get(habit.id) !== item) return;
       item.status = 'unavailable';
       setAudioStatuses(previous => ({ ...previous, [habit.id]: 'unavailable' }));
     });
-  }, []);
+  }, [settings]);
 
   useEffect(() => {
     const intervalIds = new Set(habits.filter(habit => getHabitIntervalDuration(habit)).map(habit => habit.id));
@@ -162,9 +152,11 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
     };
     const failed = () => {
       if (sessions.current.get(habit.id) !== session) return;
-      item.status = 'unavailable';
-      item.track = undefined;
-      setAudioStatuses(previous => ({ ...previous, [habit.id]: 'unavailable' }));
+      if (prepared.current.get(habit.id) === item) {
+        item.status = 'unavailable';
+        item.track = undefined;
+        setAudioStatuses(previous => ({ ...previous, [habit.id]: 'unavailable' }));
+      }
       stopped();
     };
     audio.onpause = stopped;
@@ -191,12 +183,15 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
       spokenPhases.current.set(habit.id, phase.key);
       if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
         window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(phase.phrase));
+        const utterance = new SpeechSynthesisUtterance(phase.phrase);
+        utterance.lang = cueLanguage(phase.phrase, navigator.language || 'en-US', settings.pronunciation);
+        utterance.rate = 0.85;
+        window.speechSynthesis.speak(utterance);
         speakingHabit.current = habit.id;
       }
     }
     return phase.remainingMs;
-  }, [stopSpeech]);
+  }, [stopSpeech, settings.pronunciation]);
 
   useEffect(() => {
     for (const id of sessions.current.keys()) if (!timers[id]) stopSpeech(id);

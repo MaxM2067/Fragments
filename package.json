@@ -13,9 +13,11 @@
     "test:intervals": "node --experimental-strip-types --test utils/intervalTimer.test.ts utils/intervalAudio.test.ts"
   },
   "dependencies": {
+    "@biwills/kittentts": "1.0.0",
     "@spelling-creator/spellophone": "0.2.1",
     "framer-motion": "^12.34.0",
     "lucide-react": "^0.563.0",
+    "onnxruntime-web": "1.27.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "recharts": "^3.7.0"
