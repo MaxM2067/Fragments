@@ -1,4 +1,6 @@
-export type RichTextCommand = 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList';
+import { insertChecklist } from './noteChecklist';
+
+export type RichTextCommand = 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList' | 'insertChecklist';
 
 const getCurrentRange = (): Range | null => {
     const selection = window.getSelection();
@@ -69,6 +71,11 @@ const insertListFromSelection = (ordered: boolean) => {
 };
 
 export const applyRichTextCommand = (command: RichTextCommand) => {
+    if (command === 'insertChecklist') {
+        const range = getCurrentRange();
+        if (range) insertChecklist(range);
+        return;
+    }
     if (command === 'bold') {
         wrapSelectionWithTag('b');
         return;

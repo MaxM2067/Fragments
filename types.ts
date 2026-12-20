@@ -61,6 +61,8 @@ export interface DailyProgress {
   habitId: string;
   completed: boolean;
   completions: number; // Fragment completions (for min/times habits)
+  rewardCycles?: number; // Full reward-earning cycles recorded on this date.
+  rewardTenths?: number; // Earned this day before carrying fractions across days.
   elapsedTime: number; // In seconds
   stepsCompleted: number; // Steps done today (for multi-step habits)
   moneyEarned: number; // $ earned today (for $ habits)

@@ -3,7 +3,8 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS } from '../constants';
 import IconPicker from './IconPicker';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, Trash2, Plus } from 'lucide-react';
+import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, ListChecks, Trash2, Plus } from 'lucide-react';
+import { bindChecklist } from '../utils/noteChecklist';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { formatTimerDuration, getIntervalDuration } from '../utils/intervalTimer';
 
@@ -43,7 +44,7 @@ const HabitForm: React.FC<Props> = ({
   const [goal, setGoal] = useState<number | ''>(initialHabit?.goal || '');
   const [stepValue, setStepValue] = useState<number | ''>(initialHabit?.stepValue || '');
   const [oneTimeValue, setOneTimeValue] = useState<number | ''>(initialHabit?.oneTimeValue || '');
-  const [rewardValue, setRewardValue] = useState<number>(initialHabit?.rewardValue || 1);
+  const [rewardValue, setRewardValue] = useState(String(initialHabit?.rewardValue || 1));
   const [intervals, setIntervals] = useState(() =>
     (initialHabit?.intervalTimer?.intervals || [{ phrase: '', seconds: 5 }])
       .map((interval, id) => ({ ...interval, seconds: String(interval.seconds), id })));
@@ -63,11 +64,15 @@ const HabitForm: React.FC<Props> = ({
 
   const [dayCounterGoalDays, setDayCounterGoalDays] = useState<number | ''>(initialHabit?.dayCounterGoalDays || '');
   const [dayCounterMilestoneSteps, setDayCounterMilestoneSteps] = useState<number | ''>(initialHabit?.dayCounterMilestoneSteps || '');
-  const [dayCounterFragValue, setDayCounterFragValue] = useState<number>(initialHabit?.dayCounterFragValue || 1);
+  const [dayCounterFragValue, setDayCounterFragValue] = useState(String(initialHabit?.dayCounterFragValue ?? 1));
   const [dayCounterFragEveryDays, setDayCounterFragEveryDays] = useState<number>(initialHabit?.dayCounterFragEveryDays || 1);
 
   const templateRef = React.useRef<HTMLDivElement>(null);
   const [isTemplateFocused, setIsTemplateFocused] = useState(false);
+
+  React.useEffect(() => {
+    if (templateRef.current) return bindChecklist(templateRef.current);
+  }, [showNotesTemplate]);
 
   // Initialize template content once
   React.useEffect(() => {
@@ -125,6 +130,12 @@ const HabitForm: React.FC<Props> = ({
   };
 
   const isEditing = !!initialHabit;
+  const editedRate = habitType === 'day_counter' ? Number(dayCounterFragValue) : Number(rewardValue);
+  const originalRate = initialHabit?.habitType === 'day_counter'
+    ? initialHabit.dayCounterFragValue ?? 0 : initialHabit?.rewardValue || 1;
+  const showRecalculationHint = isEditing && !taskMode && editedRate !== originalRate &&
+    (habitType === 'day_counter' || isIntervalTimer || goalFormat !== '$') &&
+    (initialHabit.habitType === 'day_counter' || initialHabit.goalFormat !== '$');
 
   const pill = (label: string, active: boolean, onClick: () => void, iconEl?: React.ReactNode) => (
     <button type="button" onClick={onClick}
@@ -334,6 +345,14 @@ const HabitForm: React.FC<Props> = ({
                         >
                           <ListOrdered size={16} strokeWidth={3} />
                         </button>
+                        <button
+                          type="button"
+                          aria-label="Checklist"
+                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertChecklist'); }}
+                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
+                        >
+                          <ListChecks size={16} strokeWidth={3} />
+                        </button>
                       </div>
                     )}
 
@@ -361,6 +380,12 @@ const HabitForm: React.FC<Props> = ({
             </div>
           </div>
 
+          {showRecalculationHint && (
+            <p className="text-xs text-slate-500" role="status">
+              Saving will recalculate this habit’s past fragments using the new value.
+            </p>
+          )}
+
           {/* --- Standard Habit Fields --- */}
           {habitType === 'standard' && (
             <>
@@ -368,9 +393,9 @@ const HabitForm: React.FC<Props> = ({
               {goalFormat !== '$' && (
                 <div>
                   <label className={labelClass}>Frag Value</label>
-                  <input type="number" value={rewardValue === 0 ? '' : rewardValue}
-                    onChange={e => setRewardValue(e.target.value === '' ? 0 : Math.max(1, Number(e.target.value)))}
-                    placeholder="1" className={inputClass} min="1" />
+                  <input type="number" required value={rewardValue}
+                    onChange={e => setRewardValue(e.target.value)}
+                    placeholder="1" className={inputClass} min={taskMode ? 1 : 0.1} step={taskMode ? 1 : 0.1} />
                 </div>
               )}
 
@@ -435,8 +460,8 @@ const HabitForm: React.FC<Props> = ({
             <>
               <div>
                 <label className={labelClass} htmlFor="interval-reward">Frag Value</label>
-                <input id="interval-reward" type="number" min="1" required value={rewardValue || ''}
-                  onChange={e => setRewardValue(Number(e.target.value))} className={inputClass} />
+                <input id="interval-reward" type="number" min="0.1" step="0.1" required value={rewardValue}
+                  onChange={e => setRewardValue(e.target.value)} className={inputClass} />
               </div>
               <div className="space-y-2">
                 <div className="grid grid-cols-[minmax(0,1fr)_88px_44px] gap-2 px-1">
@@ -506,8 +531,8 @@ const HabitForm: React.FC<Props> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>Frag Value</label>
-                  <input type="number" value={dayCounterFragValue === 0 ? '' : dayCounterFragValue}
-                    onChange={e => setDayCounterFragValue(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
+                  <input type="number" step="0.1" value={dayCounterFragValue}
+                    onChange={e => setDayCounterFragValue(e.target.value)}
                     placeholder="1" className={inputClass} min="0" />
                 </div>
                 <div>

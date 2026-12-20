@@ -210,7 +210,7 @@ const HabitCard: React.FC<Props> = ({
       ? (isMultiStep ? stepsCount > 0 && stepsCompleted >= stepsCount : !!progress?.completed || moneyEarned > 0)
       : isMultiStep
         ? (stepsCount > 0 && stepsCompleted >= stepsCount)
-        : completions > 0;
+        : !!progress?.completed || completions > 0;
 
   const handleIncrement = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -403,7 +403,7 @@ const HabitCard: React.FC<Props> = ({
             ) : (
               <>
 
-                  {showMinus && displayCount > 0 && (
+                  {showMinus && (displayCount > 0 || isActuallyCompleted) && (
                     <button
                       disabled={readOnly}
                       aria-label={`Undo ${habit.name}`}

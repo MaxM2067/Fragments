@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Italic, List as ListIcon, ListOrdered, Calendar, Gem, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -10,6 +10,7 @@ import {
     formatDateStringForDisplay,
     parseDateString
 } from '../utils/dateUtils';
+import { bindChecklist } from '../utils/noteChecklist';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { getHabitIntervalDuration, formatTimerDuration } from '../utils/intervalTimer';
 import {
@@ -48,6 +49,10 @@ const NoteBlock: React.FC<{
     placeholder?: string;
 }> = ({ date, content, label, onChange, onFocus, onBlur, placeholder = "Write your thoughts here..." }) => {
     const blockRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (blockRef.current) return bindChecklist(blockRef.current);
+    }, []);
 
     // Keep contentEditable value in sync with state.
     useEffect(() => {
@@ -269,14 +274,14 @@ const HabitDetail: React.FC<Props> = ({
             const mins = Math.floor(progress.elapsedTime / 60);
             if (mins > 0) return mins;
             // Handle manual completion for single habit without timer
-            if (habit.stepType === 'single' && progress.completions > 0) {
+            if (habit.stepType === 'single' && (progress.completed || progress.completions > 0)) {
                 return habit.goal || 1;
             }
             return 0;
         }
         if (habit.goalFormat === '$') return progress.moneyEarned;
         if (habit.stepType === 'multiple') return progress.stepsCompleted;
-        return progress.completions > 0 ? 1 : 0;
+        return progress.completed || progress.completions > 0 ? 1 : 0;
     };
 
     const chartData = useMemo(() => {
@@ -560,6 +565,13 @@ const HabitDetail: React.FC<Props> = ({
                                                     className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <ListOrdered size={22} strokeWidth={3} />
+                                                </button>
+                                                <button
+                                                    aria-label="Checklist"
+                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertChecklist'); }}
+                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                >
+                                                    <ListChecks size={22} strokeWidth={3} />
                                                 </button>
                                             </div>
                                         </div>

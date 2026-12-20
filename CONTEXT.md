@@ -194,3 +194,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 
 ## Frequently used habits
 - The optional F filter follows All in Habits and is visible by default. Settings controls its visibility. F lists habits with recorded progress today or in the previous six calendar days in the app timezone. Each active day counts once. More active days rank first, then more recent activity. Today's skipped habits and passive day counters are excluded.
+
+## Fractional habit rewards
+- Habit Frag Value accepts tenths. Each habit carries its own remainder across dates. Daily progress stores earned tenths alongside whole fragments credited on that date. Legacy records contain whole fragments only. A completed cycle still counts toward Daily Minimum even before a whole fragment is earned.
+- Saving a different Frag Value reprices that habit's logged reward cycles at the new rate, in calendar order. New reward entries store cycle counts. For older records the count is estimated from the credited amount and the previous rate, since historical rates were not saved. Habit settings and updated logs are persisted in one IndexedDB transaction.

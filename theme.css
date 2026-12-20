@@ -550,3 +550,28 @@
     font-size: 0.6875rem;
     white-space: nowrap;
 }
+
+[contenteditable] ul.note-checklist {
+    list-style: none;
+    padding-left: 0;
+}
+
+.note-checklist > li {
+    position: relative;
+    padding-left: 1.7rem;
+}
+
+.note-checklist > li > input[type="checkbox"] {
+    position: absolute;
+    left: 0;
+    top: 0.25em;
+    width: 1.1em;
+    height: 1.1em;
+    accent-color: var(--color-success);
+    cursor: pointer;
+}
+
+.note-checklist > li:has(> input:checked) {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+}

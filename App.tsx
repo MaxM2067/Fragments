@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { ViewState, Habit, Category, DailyLog, DailyProgress, Task, HabitTimerEntry } from './types';
 import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
+import { creditedTenths, revalueHabitHistory, updateHabitLog } from './utils/habitRewards';
 import HabitList from './components/HabitList';
 import Settings from './components/Settings';
 import HabitForm from './components/HabitForm';
@@ -114,18 +115,15 @@ const App: React.FC = () => {
     if (Object.keys(timers).length === 0) return;
     setLogs(prev => {
       const currentDate = getTodayInTimezone(userTimezone);
-      const next = { ...prev };
+      let next = prev;
       for (const [id, timer] of Object.entries(timers)) {
         const date = timer.date || currentDate;
-        const log = next[date] || { date, mood: 0, progress: {} };
-        const elapsed = elapsedById[id];
-        const p = log.progress[id] || { habitId: id, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
-        const update = getProgressUpdateForTimer(id, elapsed);
-        next[date] = { ...log, progress: { ...log.progress, [id]: { ...p, ...update } } };
+        const habit = habits.find(item => item.id === id);
+        next = updateHabitLog(next, date, id, getProgressUpdateForTimer(id, elapsedById[id]), habit?.rewardValue || 1);
       }
       return next;
     });
-  }, [computeElapsedTime, getProgressUpdateForTimer, userTimezone]);
+  }, [computeElapsedTime, getProgressUpdateForTimer, habits, userTimezone]);
 
   const stopTimer = useCallback((habitId: string, retainMedia = false) => {
     const timer = activeTimersRef.current[habitId];
@@ -250,10 +248,10 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!isHydrated) return;
     void Promise.all([
-      setStorageValue(STORAGE_KEYS.habits, habits),
       setStorageValue(STORAGE_KEYS.categories, categories),
       setStorageValue(STORAGE_KEYS.taskCategories, taskCategories),
       setStorageValues({
+        [STORAGE_KEYS.habits]: habits,
         [STORAGE_KEYS.logs]: logs,
         [STORAGE_KEYS.activeTimers]: activeTimers,
       }),
@@ -266,8 +264,7 @@ const App: React.FC = () => {
 
   const syncDayCounters = React.useCallback(() => {
     setLogs(prev => {
-      let hasChanges = false;
-      const newLogs: Record<string, DailyLog> = { ...prev };
+      let newLogs: Record<string, DailyLog> = prev;
 
       habits.forEach(habit => {
         if (habit.habitType !== 'day_counter' || !habit.dayCounterFragValue || !habit.dayCounterFragEveryDays) return;
@@ -277,40 +274,34 @@ const App: React.FC = () => {
         if (daysElapsed <= 0) return;
 
         const expectedRewards = Math.floor(daysElapsed / habit.dayCounterFragEveryDays);
-        const expectedFrags = expectedRewards * habit.dayCounterFragValue;
+        const rateTenths = Math.round((habit.dayCounterFragValue ?? 0) * 10);
+        const recordedCycles = (entry?: DailyProgress) => entry?.rewardCycles ??
+          (rateTenths ? Math.round(creditedTenths(entry) / rateTenths) : 0);
 
         const startDayStr = new Intl.DateTimeFormat('en-CA', {
           timeZone: userTimezone,
           year: 'numeric', month: '2-digit', day: '2-digit'
         }).format(new Date(startMs));
 
-        let givenFrags = 0;
+        let givenCycles = 0;
         Object.entries(newLogs).forEach(([dateStr, log]) => {
           if (dateStr >= startDayStr && log.progress[habit.id]) {
-            givenFrags += log.progress[habit.id].completions || 0;
+            givenCycles += recordedCycles(log.progress[habit.id]);
           }
         });
 
-        const fragsToAdd = expectedFrags - givenFrags;
-        if (fragsToAdd > 0) {
-          hasChanges = true;
-          const todayLog = newLogs[today] || { date: today, mood: 0, progress: {} };
-          const p = todayLog.progress[habit.id] || { habitId: habit.id, completed: true, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
-          newLogs[today] = {
-            ...todayLog,
-            progress: {
-              ...todayLog.progress,
-              [habit.id]: {
-                ...p,
-                completions: (p.completions || 0) + fragsToAdd,
-                completed: true
-              }
-            }
-          };
+        const missingCycles = expectedRewards - givenCycles;
+        if (missingCycles > 0) {
+          const todayCycles = recordedCycles(newLogs[today]?.progress[habit.id]) + missingCycles;
+          newLogs = updateHabitLog(newLogs, today, habit.id, {
+            rewardCycles: todayCycles,
+            completions: todayCycles * rateTenths / 10,
+            completed: true,
+          });
         }
       });
 
-      return hasChanges ? newLogs : prev;
+      return newLogs;
     });
   }, [habits, today, userTimezone]);
 
@@ -357,21 +348,8 @@ const App: React.FC = () => {
   });
 
   const updateHabitProgress = (habitId: string, update: Partial<DailyProgress>) => {
-    setLogs(prev => {
-      const existingLog = prev[today] || { date: today, mood: 0, progress: {} };
-      const existingProgress = existingLog.progress[habitId] || { habitId, completed: false, completions: 0, elapsedTime: 0, stepsCompleted: 0, moneyEarned: 0 };
-
-      return {
-        ...prev,
-        [today]: {
-          ...existingLog,
-          progress: {
-            ...existingLog.progress,
-            [habitId]: { ...existingProgress, ...update }
-          }
-        }
-      };
-    });
+    const rate = habits.find(habit => habit.id === habitId)?.rewardValue || 1;
+    setLogs(prev => updateHabitLog(prev, today, habitId, update, rate));
   };
 
   const handleIncrementCompletion = (habitId: string) => {
@@ -391,7 +369,7 @@ const App: React.FC = () => {
       return;
     }
 
-    if (habit.goalFormat === 'min') {
+    if (habit.goalFormat === 'min' && (isMultiStep || habit.goal || habit.oneTimeValue)) {
       const stepSecs = isMultiStep
         ? (habit.stepValue || 1) * 60
         : (habit.goal || habit.oneTimeValue || 0) * 60;
@@ -433,7 +411,7 @@ const App: React.FC = () => {
         const incrementMins = habit.goal || habit.oneTimeValue || 0;
         const reward = habit.rewardValue || 1;
         updateHabitProgress(habitId, {
-          completions: (existingProgress.completions || 0) + reward,
+          completions: (creditedTenths(existingProgress) + Math.round(reward * 10)) / 10,
           completed: true,
           elapsedTime: existingProgress.elapsedTime + (incrementMins * 60)
         });
@@ -459,7 +437,7 @@ const App: React.FC = () => {
       return;
     }
 
-    if (habit.goalFormat === 'min') {
+    if (habit.goalFormat === 'min' && (isMultiStep || habit.goal || habit.oneTimeValue)) {
       const stepSecs = isMultiStep
         ? (habit.stepValue || 1) * 60
         : (habit.goal || habit.oneTimeValue || 0) * 60;
@@ -499,10 +477,10 @@ const App: React.FC = () => {
           completed: nextMoney > 0,
         });
       } else {
-        if ((existingProgress.completions || 0) <= 0) return;
+        if (creditedTenths(existingProgress) <= 0) return;
         const reward = habit.rewardValue || 1;
         const incrementMins = habit.goal || habit.oneTimeValue || 0;
-        const newCompletions = Math.max(0, (existingProgress.completions || 0) - reward);
+        const newCompletions = Math.max(0, (creditedTenths(existingProgress) - Math.round(reward * 10)) / 10);
         updateHabitProgress(habitId, {
           completions: newCompletions,
           completed: newCompletions > 0,
@@ -523,6 +501,7 @@ const App: React.FC = () => {
     if (previous && (previous.habitType === 'interval_timer' || habit.habitType === 'interval_timer')) {
       stopTimer(habit.id);
     }
+    if (previous) setLogs(prev => revalueHabitHistory(prev, previous, habit));
     setHabits(prev => {
       const exists = prev.some(h => h.id === habit.id);
       if (exists) {
