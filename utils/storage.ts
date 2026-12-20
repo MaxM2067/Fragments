@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
     logs: 'habitly_logs',
     timezone: 'habitly_timezone',
     weekStart: 'habitly_week_start',
+    showFrequentHabits: 'habitly_show_frequent_habits',
     intervalSpeech: 'habitly_interval_speech',
     activeTimers: 'habitly_active_timers',
     detailTab: 'habitly_detail_tab',

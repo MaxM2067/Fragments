@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Habit, DailyLog, Category, DailyProgress } from '../types';
-import HabitCard from './HabitCard';
+import { rankFrequentHabits } from '../utils/frequentHabits';
 import HabitGroup from './HabitGroup';
 import HeaderDashboard from './HeaderDashboard';
 import { LayoutGrid, Clock, Filter, Gem, DollarSign } from 'lucide-react';
@@ -9,6 +9,8 @@ import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage
 import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
 interface Props {
+  today: string;
+  showFrequentHabits: boolean;
   habits: Habit[];
   logs: Record<string, DailyLog>;
   todayProgress: Record<string, DailyProgress>;
@@ -28,6 +30,8 @@ interface Props {
 }
 
 const HabitList: React.FC<Props> = ({
+  today,
+  showFrequentHabits,
   habits,
   logs,
   todayProgress,
@@ -45,7 +49,9 @@ const HabitList: React.FC<Props> = ({
   onViewDetail
 }) => {
   const [sortBy, setSortBy] = useState<'time' | 'category'>('time');
-  const [filterCategoryId, setFilterCategoryId] = useState<string | 'all' | 'daily-minimum'>('all');
+  const [selectedFilter, setFilterCategoryId] = useState('all');
+  const filterCategoryId = !showFrequentHabits && selectedFilter === 'frequent' ? 'all' : selectedFilter;
+  const isFrequent = filterCategoryId === 'frequent';
   const [swipedHabitId, setSwipedHabitId] = useState<string | null>(null);
   const [recentlyCompleted, setRecentlyCompleted] = useState<Set<string>>(new Set());
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set(['Done Today'])); // Done Today collapsed by default
@@ -66,7 +72,7 @@ const HabitList: React.FC<Props> = ({
         setSortBy(savedSortBy);
       }
       if (savedFilter) {
-        setFilterCategoryId(savedFilter as string | 'all' | 'daily-minimum');
+        setFilterCategoryId(savedFilter);
       }
       if (Array.isArray(savedCollapsed)) {
         setCollapsedGroups(new Set(savedCollapsed));
@@ -140,6 +146,7 @@ const HabitList: React.FC<Props> = ({
   }, [todayProgress, habits]);
 
   const filteredHabits = useMemo(() => {
+    if (isFrequent) return rankFrequentHabits(habits, logs, today);
     let result = habits;
     if (filterCategoryId === 'daily-minimum') {
       result = result.filter(h => h.dailyMinimum);
@@ -149,10 +156,13 @@ const HabitList: React.FC<Props> = ({
     // Filter out skipped habits for today
     result = result.filter(h => !todayProgress[h.id]?.skipped);
     return result;
-  }, [habits, filterCategoryId, todayProgress]);
+  }, [habits, filterCategoryId, todayProgress, isFrequent, logs, today]);
 
   const groupedHabits = useMemo(() => {
     const groups: { title: string; habits: Habit[] }[] = [];
+    if (isFrequent) {
+      return filteredHabits.length ? [{ title: 'Frequently used', habits: filteredHabits }] : [];
+    }
     const doneTodayHabits: Habit[] = [];
 
     const getIsDone = (h: Habit) => (todayProgress[h.id]?.completions || 0) > 0 || todayProgress[h.id]?.completed;
@@ -223,7 +233,7 @@ const HabitList: React.FC<Props> = ({
     }
 
     return groups;
-  }, [filteredHabits, sortBy, categories, todayProgress, recentlyCompleted]);
+  }, [isFrequent, filteredHabits, sortBy, categories, todayProgress, recentlyCompleted]);
 
   const moneyHabitIds = useMemo(() => new Set(habits.filter(h => h.goalFormat === '$').map(h => h.id)), [habits]);
 
@@ -273,6 +283,7 @@ const HabitList: React.FC<Props> = ({
       {/* Filter & Sort Bar — transparent, no background plate */}
       <div className="habit-filters relative z-10 flex items-center gap-0.5 overflow-x-auto scrollbar-hide py-1">
         <button
+          disabled={isFrequent}
           onClick={() => setSortBy(sortBy === 'time' ? 'category' : 'time')}
           aria-label={`Group by ${sortBy === 'time' ? 'category' : 'time'}`}
           title={`Grouped by ${sortBy === 'time' ? 'time' : 'category'}. Switch grouping`}
@@ -288,6 +299,18 @@ const HabitList: React.FC<Props> = ({
         >
           All
         </button>
+
+        {showFrequentHabits && (
+          <button
+            onClick={() => setFilterCategoryId('frequent')}
+            aria-pressed={isFrequent}
+            aria-label="Frequently used habits"
+            title="Frequently used habits"
+            className="habit-filter-button active:scale-95"
+          >
+            F
+          </button>
+        )}
 
         <button
           onClick={() => setFilterCategoryId('daily-minimum')}
@@ -345,8 +368,8 @@ const HabitList: React.FC<Props> = ({
             <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-3 text-white/30">
               <Filter size={24} />
             </div>
-            <h3 className="text-base font-bold text-white/60 tracking-tight">Nothing here...</h3>
-            <p className="text-xs text-white/40 mt-1">Try another category or add a new habit!</p>
+            <h3 className="text-base font-bold text-white/60 tracking-tight">{isFrequent ? 'No recent habits' : 'Nothing here...'}</h3>
+            <p className="text-xs text-white/40 mt-1">{isFrequent ? 'Habits appear here when you record progress in the last 7 days.' : 'Try another category or add a new habit!'}</p>
           </div>
         )}
       </div>

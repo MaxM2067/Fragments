@@ -191,3 +191,6 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 ## In-app timer player
 - Pressing Play on a habit or task pins its name, elapsed time and playback control above the shared bottom navigation. Task controls follow the original occurrence even when the displayed period changes.
 - The latest Play selects the player. A strong horizontal swipe in either direction or the Hide button dismisses it while timing continues. Selection lives in app memory across screens and screen locks. A fresh launch starts with the player hidden, independently of persisted timer progress.
+
+## Frequently used habits
+- The optional F filter follows All in Habits and is visible by default. Settings controls its visibility. F lists habits with recorded progress today or in the previous six calendar days in the app timezone. Each active day counts once. More active days rank first, then more recent activity. Today's skipped habits and passive day counters are excluded.

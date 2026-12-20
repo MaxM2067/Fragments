@@ -14,6 +14,8 @@ interface Props {
   setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
   userTimezone: string;
   setUserTimezone: (tz: string) => void;
+  showFrequentHabits: boolean;
+  setShowFrequentHabits: (show: boolean) => void;
   userWeekStart: 'monday' | 'sunday';
   setUserWeekStart: (start: 'monday' | 'sunday') => void;
   intervalSpeech: IntervalSpeechSettings;
@@ -22,7 +24,7 @@ interface Props {
   onIntervalVoicePreview: () => void;
 }
 
-const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
+const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
   const [currentTime, setCurrentTime] = useState(() => getTimeInTimezone(userTimezone));
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -92,6 +94,14 @@ const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categori
     <div className="settings-screen space-y-4 pb-6 text-cozy-text">
       <h2 className="text-xl font-semibold tracking-tight">Settings</h2>
 
+      <label className="surface-panel flex items-center justify-between gap-3 cursor-pointer">
+        <span>
+          <span className="block text-sm font-semibold">Show F tab in Habits</span>
+          <span className="text-xs text-slate-500">Rank habits by active days in the last 7 days.</span>
+        </span>
+        <input type="checkbox" className="h-5 w-5 accent-emerald-700" checked={showFrequentHabits}
+          onChange={event => setShowFrequentHabits(event.target.checked)} />
+      </label>
       <CategoryManager title="Habit categories" categories={categories} setCategories={setCategories} />
       <CategoryManager title="Task categories" categories={taskCategories} setCategories={setTaskCategories} />
       <IntervalVoiceSettings value={intervalSpeech} onSave={setIntervalSpeech} timerRunning={intervalTimerRunning} onPreview={onIntervalVoicePreview} />

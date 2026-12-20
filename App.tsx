@@ -30,6 +30,7 @@ const App: React.FC = () => {
   const [viewingHabitId, setViewingHabitId] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [userTimezone, setUserTimezone] = useState<string>(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [showFrequentHabits, setShowFrequentHabits] = useState(true);
   const [userWeekStart, setUserWeekStart] = useState<'monday' | 'sunday'>('monday');
   const [intervalSpeech, setIntervalSpeech] = useState<IntervalSpeechSettings>(DEFAULT_INTERVAL_SPEECH);
   const [logs, setLogs] = useState<Record<string, DailyLog>>({});
@@ -141,7 +142,7 @@ const App: React.FC = () => {
     let isCancelled = false;
     const hydrateState = async () => {
       await migrateLocalStorageToIndexedDb();
-      const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers, savedTaskCategories, savedIntervalSpeech] = await Promise.all([
+      const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers, savedTaskCategories, savedIntervalSpeech, savedShowFrequentHabits] = await Promise.all([
         getStorageValue<Habit[]>(STORAGE_KEYS.habits),
         getStorageValue<Category[]>(STORAGE_KEYS.categories),
         getStorageValue<Record<string, DailyLog>>(STORAGE_KEYS.logs),
@@ -150,6 +151,7 @@ const App: React.FC = () => {
         getStorageValue<Record<string, TimerEntry>>(STORAGE_KEYS.activeTimers),
         getStorageValue<Category[]>(STORAGE_KEYS.taskCategories),
         getStorageValue<IntervalSpeechSettings>(STORAGE_KEYS.intervalSpeech),
+        getStorageValue<boolean>(STORAGE_KEYS.showFrequentHabits),
       ]);
 
       if (isCancelled) return;
@@ -164,6 +166,7 @@ const App: React.FC = () => {
       setTaskCategories(Array.isArray(savedTaskCategories) ? savedTaskCategories : []);
       setLogs(savedLogs && typeof savedLogs === 'object' ? savedLogs : {});
       setUserTimezone(resolvedTimezone);
+      setShowFrequentHabits(savedShowFrequentHabits !== false);
       setUserWeekStart(resolvedWeekStart);
       setIntervalSpeech(normalizeIntervalSpeech(savedIntervalSpeech));
       setToday(getTodayInTimezone(resolvedTimezone));
@@ -256,9 +259,10 @@ const App: React.FC = () => {
       }),
       setStorageValue(STORAGE_KEYS.timezone, userTimezone),
       setStorageValue(STORAGE_KEYS.weekStart, userWeekStart),
+      setStorageValue(STORAGE_KEYS.showFrequentHabits, showFrequentHabits),
       setStorageValue(STORAGE_KEYS.intervalSpeech, intervalSpeech),
     ]);
-  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart, activeTimers, intervalSpeech]);
+  }, [categories, taskCategories, habits, isHydrated, logs, userTimezone, userWeekStart, activeTimers, intervalSpeech, showFrequentHabits]);
 
   const syncDayCounters = React.useCallback(() => {
     setLogs(prev => {
@@ -583,6 +587,8 @@ const App: React.FC = () => {
       case 'habits':
         return (
           <HabitList
+            today={today}
+            showFrequentHabits={showFrequentHabits}
             habits={habits}
             logs={logs}
             categories={categories}
@@ -629,6 +635,8 @@ const App: React.FC = () => {
       case 'settings':
         return (
           <Settings
+            showFrequentHabits={showFrequentHabits}
+            setShowFrequentHabits={setShowFrequentHabits}
             taskCategories={taskCategories}
             setTaskCategories={setTaskCategories}
             categories={categories}
