@@ -8,11 +8,12 @@ interface Props {
   value: IntervalSpeechSettings;
   onSave: (settings: IntervalSpeechSettings) => void;
   timerRunning: boolean;
+  onPreview: () => void;
 }
 
 const PREVIEW_TEXT = 'Up. Down. Breathe in. Breathe out.';
 
-const IntervalVoiceSettings: React.FC<Props> = ({ value, onSave, timerRunning }) => {
+const IntervalVoiceSettings: React.FC<Props> = ({ value, onSave, timerRunning, onPreview }) => {
   const [draft, setDraft] = useState(value);
   const [preparedPreview, setPreparedPreview] = useState<{ key: string; wav: Blob } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -86,6 +87,7 @@ const IntervalVoiceSettings: React.FC<Props> = ({ value, onSave, timerRunning })
       setRetry(current => current + 1);
       return;
     }
+    onPreview();
     const url = URL.createObjectURL(preview);
     const audio = new Audio(url);
     const current = { audio, url };

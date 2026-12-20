@@ -13,6 +13,10 @@ export function getHabitIntervalDuration(habit?: Habit): number {
   return habit?.habitType === 'interval_timer' ? getIntervalDuration(habit.intervalTimer) : 0;
 }
 
+export function timerGoalSeconds(habit: Habit): number {
+  return getHabitIntervalDuration(habit) || (habit.goalFormat === 'min' ? (habit.goal || 0) * 60 : 0);
+}
+
 export function nextIntervalEnd(elapsed: number, duration: number): number {
   return (Math.floor(elapsed / duration) + 1) * duration;
 }

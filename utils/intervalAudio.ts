@@ -20,10 +20,11 @@ function repeatBlob(blob: Blob, count: number): Blob {
 
 const silentSecond = new Blob([new Uint8Array(bytesPerSecond)]);
 
-export function buildIntervalAudio(timer: IntervalTimer, clips: Blob[]): Blob {
+export function buildIntervalAudio(timer: IntervalTimer, clips: Blob[], trailingSilenceSeconds = 0): Blob {
   const duration = getIntervalDuration(timer);
-  const pcmSize = duration * bytesPerSecond;
-  if (!duration || pcmSize > 0xffffffff - 36 || clips.length !== timer.intervals.length) {
+  const pcmSize = (duration + trailingSilenceSeconds) * bytesPerSecond;
+  if (!duration || !Number.isSafeInteger(trailingSilenceSeconds) || trailingSilenceSeconds < 0 ||
+      pcmSize > 0xffffffff - 36 || clips.length !== timer.intervals.length) {
     throw new Error('Interval audio duration is unsupported');
   }
   const round = new Blob(timer.intervals.map((interval, index) => {
@@ -36,7 +37,7 @@ export function buildIntervalAudio(timer: IntervalTimer, clips: Blob[]): Blob {
       silentSecond.slice(0, silence % bytesPerSecond),
     ]);
   }));
-  return pcmToWav(repeatBlob(round, timer.rounds));
+  return pcmToWav(new Blob([repeatBlob(round, timer.rounds), repeatBlob(silentSecond, trailingSilenceSeconds)]));
 }
 
 export function pcmToWav(pcm: Blob): Blob {

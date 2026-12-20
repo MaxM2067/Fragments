@@ -1,16 +1,17 @@
 
-import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { ViewState, Habit, Category, DailyLog, DailyProgress, Task, HabitTimerEntry } from './types';
 import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
 import HabitList from './components/HabitList';
 import Settings from './components/Settings';
 import HabitForm from './components/HabitForm';
 import BottomNav from './components/BottomNav';
+import TimerPlayer from './components/TimerPlayer';
 import Tasks from './components/Tasks';
 import TaskForm from './components/TaskForm';
 import { useTasks } from './hooks/useTasks';
 import { useIntervalSpeech } from './hooks/useIntervalSpeech';
-import { getHabitIntervalDuration, nextIntervalEnd } from './utils/intervalTimer';
+import { getHabitIntervalDuration, nextIntervalEnd, timerGoalSeconds } from './utils/intervalTimer';
 import { DEFAULT_INTERVAL_SPEECH, normalizeIntervalSpeech } from './utils/intervalVoices';
 import type { IntervalSpeechSettings } from './utils/intervalVoices';
 import { taskRecordsToLogs } from './utils/taskUtils';
@@ -19,6 +20,8 @@ import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, setSt
 
 const Statistics = lazy(() => import('./components/Statistics'));
 const HabitDetail = lazy(() => import('./components/HabitDetail'));
+
+type SelectedTimer = { kind: 'habit'; id: string } | { kind: 'task'; id: string; dueDate: string };
 
 const App: React.FC = () => {
   const [view, setView] = useState<ViewState>('habits');
@@ -35,6 +38,7 @@ const App: React.FC = () => {
   const [taskCategories, setTaskCategories] = useState<Category[]>([]);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [viewingTaskId, setViewingTaskId] = useState<string | null>(null);
+  const [selectedTimer, setSelectedTimer] = useState<SelectedTimer | null>(null);
   const taskState = useTasks(today);
   const taskLogs = useMemo(() => taskRecordsToLogs(taskState.records), [taskState.records]);
 
@@ -43,7 +47,8 @@ const App: React.FC = () => {
   type TimerEntry = HabitTimerEntry;
   const [activeTimers, setActiveTimers] = useState<Record<string, TimerEntry>>({});
   const activeTimersRef = useRef<Record<string, TimerEntry>>(activeTimers);
-  const { announce, stopSpeech, audioStatuses, playMedia, getMediaElapsed, retryAudio } = useIntervalSpeech(habits, activeTimers, intervalSpeech);
+  const { announce, stopSpeech, pauseSpeech, stopAllSpeech, releasePausedMedia, audioStatuses, playMedia, getMediaElapsed, getResumeElapsed, retryAudio } = useIntervalSpeech(habits, activeTimers, intervalSpeech);
+  const mediaTimerActions = useRef({ play: (_id: string) => {}, pause: (_id: string) => {} });
 
   // Derive activeHabitIds set for child components
   const activeHabitIds = useMemo(() => new Set(Object.keys(activeTimers)), [activeTimers]);
@@ -121,14 +126,15 @@ const App: React.FC = () => {
     });
   }, [computeElapsedTime, getProgressUpdateForTimer, userTimezone]);
 
-  const stopTimer = useCallback((habitId: string) => {
+  const stopTimer = useCallback((habitId: string, retainMedia = false) => {
     const timer = activeTimersRef.current[habitId];
+    if (timer) syncTimersToLogs({ [habitId]: timer });
+    if (retainMedia) pauseSpeech(habitId);
+    else stopSpeech(habitId);
     if (!timer) return;
-    syncTimersToLogs({ [habitId]: timer });
-    stopSpeech(habitId);
     const { [habitId]: _, ...rest } = activeTimersRef.current;
     replaceActiveTimers(rest);
-  }, [replaceActiveTimers, stopSpeech, syncTimersToLogs]);
+  }, [replaceActiveTimers, pauseSpeech, stopSpeech, syncTimersToLogs]);
 
   // Hydrate persisted app state and migrate legacy localStorage data on first load.
   useEffect(() => {
@@ -193,12 +199,12 @@ const App: React.FC = () => {
         // Sync final times before resetting
         syncTimersToLogs(activeTimersRef.current);
         setToday(current);
-        for (const id of Object.keys(activeTimersRef.current)) stopSpeech(id);
+        stopAllSpeech();
         replaceActiveTimers({});
       }
     }, 60000);
     return () => clearInterval(timer);
-  }, [today, replaceActiveTimers, stopSpeech, syncTimersToLogs, userTimezone]);
+  }, [today, replaceActiveTimers, stopAllSpeech, syncTimersToLogs, userTimezone]);
 
   // Recompute "today" immediately when user changes timezone.
   useEffect(() => {
@@ -220,7 +226,7 @@ const App: React.FC = () => {
       for (const [id, timer] of Object.entries(timers)) {
         if (elapsedById[id] >= (timer.endElapsed ?? TIMER_MAX_DURATION_SECONDS)) {
           delete remaining[id];
-          stopSpeech(id);
+          pauseSpeech(id);
         }
       }
       if (Object.keys(remaining).length !== Object.keys(timers).length) replaceActiveTimers(remaining);
@@ -235,7 +241,7 @@ const App: React.FC = () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [activeTimers, computeElapsedTime, isHydrated, replaceActiveTimers, stopSpeech, syncTimersToLogs]);
+  }, [activeTimers, computeElapsedTime, isHydrated, replaceActiveTimers, pauseSpeech, syncTimersToLogs]);
 
   // Save app data after initial hydration.
   useEffect(() => {
@@ -314,24 +320,37 @@ const App: React.FC = () => {
     return logs[today] || { date: today, mood: 0, progress: {} };
   }, [logs, today]);
 
-  const toggleTimer = (habitId: string) => {
-    if (activeTimersRef.current[habitId]) {
-      stopTimer(habitId);
-      return;
-    }
+  const startTimer = (habitId: string) => {
+    if (activeTimersRef.current[habitId]) return;
     const habit = habits.find(h => h.id === habitId);
     if (!habit) return;
-    const currentElapsed = currentLog.progress[habitId]?.elapsedTime || 0;
+    const date = getTodayInTimezone(userTimezone);
+    const currentElapsed = getResumeElapsed(habitId, date) ?? logs[date]?.progress[habitId]?.elapsedTime ?? 0;
     const duration = getHabitIntervalDuration(habit);
     const timer: TimerEntry = { startedAt: Date.now(), accumulatedTime: currentElapsed };
     if (duration) {
       timer.endElapsed = nextIntervalEnd(currentElapsed, duration);
-      timer.date = today;
+      timer.date = date;
       if (audioStatuses[habitId] === 'preparing') return;
-      if (!playMedia(habit, timer, () => stopTimer(habitId))) announce(habit, timer);
+      if (!playMedia(habit, timer,
+        () => mediaTimerActions.current.play(habitId),
+        () => mediaTimerActions.current.pause(habitId))) {
+        stopSpeech(habitId);
+        announce(habit, timer);
+      }
     }
     replaceActiveTimers({ ...activeTimersRef.current, [habitId]: timer });
+    setSelectedTimer({ kind: 'habit', id: habitId });
   };
+
+  const toggleTimer = (habitId: string) => {
+    if (activeTimersRef.current[habitId]) stopTimer(habitId, true);
+    else startTimer(habitId);
+  };
+
+  useLayoutEffect(() => {
+    mediaTimerActions.current = { play: startTimer, pause: id => stopTimer(id, true) };
+  });
 
   const updateHabitProgress = (habitId: string, update: Partial<DailyProgress>) => {
     setLogs(prev => {
@@ -363,7 +382,7 @@ const App: React.FC = () => {
     if (duration) {
       const timer = activeTimersRef.current[habitId];
       const elapsed = timer ? computeElapsedTime(habitId, timer) : existingProgress.elapsedTime;
-      if (timer) stopTimer(habitId);
+      stopTimer(habitId);
       updateHabitProgress(habitId, getProgressUpdateForTimer(habitId, nextIntervalEnd(elapsed, duration)));
       return;
     }
@@ -431,7 +450,7 @@ const App: React.FC = () => {
     if (duration) {
       const timer = activeTimersRef.current[habitId];
       const elapsed = timer ? computeElapsedTime(habitId, timer) : existingProgress.elapsedTime;
-      if (timer) stopTimer(habitId);
+      stopTimer(habitId);
       updateHabitProgress(habitId, getProgressUpdateForTimer(habitId, Math.max(0, elapsed - duration)));
       return;
     }
@@ -520,8 +539,8 @@ const App: React.FC = () => {
     const habit = habits.find(item => item.id === id);
     if (!habit || !window.confirm(`Delete “${habit.name}”? This cannot be undone.`)) return;
     setHabits(prev => prev.filter(h => h.id !== id));
+    stopSpeech(id);
     if (activeTimersRef.current[id]) {
-      stopSpeech(id);
       const { [id]: _, ...rest } = activeTimersRef.current;
       replaceActiveTimers(rest);
     }
@@ -537,6 +556,26 @@ const App: React.FC = () => {
       ));
       setView('habits');
     }
+  };
+
+  const toggleTaskTimer = (id: string, dueDate: string) => {
+    if (!taskState.records[id]?.[dueDate]?.timerStartedAt) setSelectedTimer({ kind: 'task', id, dueDate });
+    taskState.toggleTimer(id, dueDate);
+  };
+
+  const renderTimerPlayer = () => {
+    if (!selectedTimer) return null;
+    const { id } = selectedTimer;
+    const item = (selectedTimer.kind === 'task' ? taskState.tasks : habits).find(item => item.id === id);
+    if (!item || item.habitType === 'day_counter' || item.stepType === 'multiple' ||
+        !(timerGoalSeconds(item) || item.oneTimeValue)) return null;
+    const occurrence = selectedTimer.kind === 'task' ? taskState.records[id]?.[selectedTimer.dueDate] : undefined;
+    const progress = selectedTimer.kind === 'task' ? occurrence : currentLog.progress[id];
+    const running = selectedTimer.kind === 'task' ? !!occurrence?.timerStartedAt : activeHabitIds.has(id);
+    return <TimerPlayer item={item} running={running} elapsed={progress?.elapsedTime ?? 0}
+      disabled={!running && (selectedTimer.kind === 'habit' ? audioStatuses[id] === 'preparing' : !!occurrence?.completed && !item.keepInListWhenDone)}
+      onToggle={() => selectedTimer.kind === 'task' ? toggleTaskTimer(id, selectedTimer.dueDate) : toggleTimer(id)}
+      onDismiss={() => setSelectedTimer(null)} />;
   };
 
   const renderContent = () => {
@@ -565,7 +604,7 @@ const App: React.FC = () => {
       case 'tasks':
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <Tasks
           tasks={taskState.tasks} records={taskState.records} categories={taskCategories} today={today} weekStart={userWeekStart}
-          onIncrement={taskState.increment} onDecrement={taskState.decrement} onToggleTimer={taskState.toggleTimer}
+          onIncrement={taskState.increment} onDecrement={taskState.decrement} onToggleTimer={toggleTaskTimer}
           onViewDetail={id => { setViewingTaskId(id); setView('task-detail'); }} />;
       case 'add-task':
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <TaskForm
@@ -600,6 +639,7 @@ const App: React.FC = () => {
             setUserWeekStart={setUserWeekStart}
             intervalSpeech={intervalSpeech}
             setIntervalSpeech={setIntervalSpeech}
+            onIntervalVoicePreview={releasePausedMedia}
             intervalTimerRunning={habits.some(habit => activeHabitIds.has(habit.id) && getHabitIntervalDuration(habit) > 0)}
           />
         );
@@ -640,8 +680,9 @@ const App: React.FC = () => {
     }
   };
 
+  const player = renderTimerPlayer();
   return (
-    <div className="app-shell flex flex-col min-h-screen text-cozy-text pb-20 select-none" style={{ background: 'var(--color-workspace)' }}>
+    <div className={`app-shell flex flex-col min-h-screen text-cozy-text select-none${player ? ' has-timer-player' : ''}`}>
       <main className="flex-1">
         <div className="px-3 py-2">
           <Suspense fallback={<div role="status" className="py-8 text-center">Loading…</div>}>
@@ -652,6 +693,7 @@ const App: React.FC = () => {
 
       <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
         <div className="max-w-md mx-auto pointer-events-auto">
+          {player}
           <BottomNav currentView={view} setView={setView} resetEditing={() => { setEditingHabitId(null); setEditingTaskId(null); }} />
         </div>
       </div>

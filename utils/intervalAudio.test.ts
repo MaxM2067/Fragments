@@ -30,6 +30,17 @@ test('one continuous WAV includes the cues at every round boundary and has the e
   }
 });
 
+test('the replay padding adds silence after the last round without moving any cues', async () => {
+  const clips = [new Blob([new Int16Array([1000])]), new Blob([new Int16Array([-1000])])];
+  const original = buildIntervalAudio(timer, clips);
+  const padded = buildIntervalAudio(timer, clips, 10);
+  const pcm = new Uint8Array(await padded.arrayBuffer());
+  assert.equal(padded.size, 44 + 34 * sampleBytes);
+  assert.equal(new DataView(pcm.buffer).getUint32(40, true), 34 * sampleBytes);
+  assert.deepEqual(pcm.slice(44, original.size), new Uint8Array(await original.slice(44).arrayBuffer()));
+  assert.ok(pcm.slice(original.size).every(sample => sample === 0));
+});
+
 test('a long phrase is clipped at the next interval without moving its start', async () => {
   const longPhrase = new Int16Array(INTERVAL_SAMPLE_RATE * 2).fill(1000);
   const wav = buildIntervalAudio({ intervals: [{ phrase: 'A', seconds: 1 }, { phrase: 'B', seconds: 1 }], rounds: 1 },

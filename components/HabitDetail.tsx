@@ -525,11 +525,11 @@ const HabitDetail: React.FC<Props> = ({
 
                                 {isFocused && (
                                     <div
-                                        className="fixed bottom-0 left-0 right-0 z-[100] px-3 pt-2 pointer-events-none"
+                                        className="note-format-toolbar fixed bottom-0 left-0 right-0 z-[100] px-3 pt-2 pointer-events-none"
                                         style={{
                                             paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)',
-                                            transform: `translateY(${-keyboardHeight}px)`,
-                                        }}
+                                            '--note-keyboard-height': `${keyboardHeight}px`,
+                                        } as React.CSSProperties}
                                     >
                                         <div className="max-w-md mx-auto pointer-events-auto">
                                             <div className="flex items-center gap-1 p-1.5 bg-white rounded-block border border-[var(--color-border)] overflow-x-auto justify-center">

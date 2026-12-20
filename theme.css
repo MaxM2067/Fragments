@@ -441,6 +441,17 @@
 }
 
 /* Shared UI for details, forms, statistics, settings and future workspaces. */
+.app-shell {
+    background: var(--color-workspace);
+    --footer-space: 5rem;
+    padding-bottom: calc(var(--footer-space) + env(safe-area-inset-bottom));
+}
+.app-shell.has-timer-player { --footer-space: 8.5rem; }
+.note-format-toolbar { transform: translateY(calc(-1 * var(--note-keyboard-height))); }
+.app-shell.has-timer-player .note-format-toolbar {
+    bottom: max(var(--footer-space), var(--note-keyboard-height));
+    transform: none;
+}
 .app-shell button { min-height: 44px; min-width: 44px; }
 .app-shell button:disabled { opacity: 0.45; cursor: not-allowed; }
 .app-shell button:focus-visible,

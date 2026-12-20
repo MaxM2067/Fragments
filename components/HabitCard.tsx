@@ -5,7 +5,7 @@ import { getIconById, isImageIcon } from '../constants';
 import { Play, Pause, Check, Minus, Star, Gem, Pencil, LoaderCircle } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
-import { formatTimerDuration, getHabitIntervalDuration, intervalSessionElapsed } from '../utils/intervalTimer';
+import { formatTimerDuration, getHabitIntervalDuration, intervalSessionElapsed, timerGoalSeconds } from '../utils/intervalTimer';
 import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
 interface Props {
@@ -220,7 +220,7 @@ const HabitCard: React.FC<Props> = ({
   };
 
   const intervalDuration = getHabitIntervalDuration(habit);
-  const goalSeconds = intervalDuration || (habit.goal && habit.goalFormat === 'min' ? habit.goal * 60 : 0);
+  const goalSeconds = timerGoalSeconds(habit);
   const displayedElapsed = intervalDuration ? intervalSessionElapsed(elapsedTime, intervalDuration, isRunning) : elapsedTime;
   const isGoalHabit = goalSeconds > 0 && !isMultiStep;
   const hasTimer = (isGoalHabit || habit.oneTimeValue) && !isMultiStep;

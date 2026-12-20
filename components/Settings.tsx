@@ -19,9 +19,10 @@ interface Props {
   intervalSpeech: IntervalSpeechSettings;
   setIntervalSpeech: (settings: IntervalSpeechSettings) => void;
   intervalTimerRunning: boolean;
+  onIntervalVoicePreview: () => void;
 }
 
-const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning }) => {
+const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
   const [currentTime, setCurrentTime] = useState(() => getTimeInTimezone(userTimezone));
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -93,7 +94,7 @@ const Settings: React.FC<Props> = ({ taskCategories, setTaskCategories, categori
 
       <CategoryManager title="Habit categories" categories={categories} setCategories={setCategories} />
       <CategoryManager title="Task categories" categories={taskCategories} setCategories={setTaskCategories} />
-      <IntervalVoiceSettings value={intervalSpeech} onSave={setIntervalSpeech} timerRunning={intervalTimerRunning} />
+      <IntervalVoiceSettings value={intervalSpeech} onSave={setIntervalSpeech} timerRunning={intervalTimerRunning} onPreview={onIntervalVoicePreview} />
 
       <div className="space-y-3">
         <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide px-2">Timezone</h3>

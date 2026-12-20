@@ -34,7 +34,7 @@ const repeatLabel = (schedule: TaskSchedule, weekStart: 'monday' | 'sunday'): st
 export default function Tasks({ tasks, records, categories, today, weekStart, onIncrement, onDecrement, onToggleTimer, onViewDetail }: {
   tasks: Task[]; records: TaskRecords; categories: Category[]; today: string; weekStart: 'monday' | 'sunday';
   onIncrement: (id: string, dueDate?: string) => void; onDecrement: (id: string, dueDate?: string) => void;
-  onToggleTimer: (id: string, dueDate?: string) => void; onViewDetail: (id: string) => void;
+  onToggleTimer: (id: string, dueDate: string) => void; onViewDetail: (id: string) => void;
 }) {
   const [prefs, setPrefs] = useState<Preferences>({ sortBy: 'time', filter: 'all', collapsed: ['done'], period: 'today' });
   const [loaded, setLoaded] = useState(false);
