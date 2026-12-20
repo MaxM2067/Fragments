@@ -461,7 +461,8 @@
     outline: 2px solid var(--color-primary-dark);
     outline-offset: 2px;
 }
-.app-shell input:not([type="color"]):not([type="file"]), .app-shell select {
+.app-shell input:not([type="color"]):not([type="file"]):not(:where(.note-checklist input)),
+.app-shell select {
     min-height: 44px;
     min-width: 0;
     font-size: 16px;
@@ -557,14 +558,15 @@
 }
 
 .note-checklist > li {
-    position: relative;
-    padding-left: 1.7rem;
+    --checklist-indent: 1.7em;
+    padding-inline-start: var(--checklist-indent);
 }
 
 .note-checklist > li > input[type="checkbox"] {
-    position: absolute;
-    left: 0;
-    top: 0.25em;
+    display: inline-block;
+    vertical-align: middle;
+    margin-inline-start: calc(-1 * var(--checklist-indent));
+    margin-inline-end: calc(var(--checklist-indent) - 1.1em);
     width: 1.1em;
     height: 1.1em;
     accent-color: var(--color-success);
