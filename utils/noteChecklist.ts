@@ -40,10 +40,45 @@ export function insertChecklist(range: Range) {
     notifyEditor(editor);
 }
 
-// Listen to beforeinput so software keyboards and physical Enter use the same path.
+function removeEmptyItem(item: HTMLLIElement, list: HTMLElement, editor: HTMLElement) {
+    // Walk across the list boundary when deleting its first item. Inserting a
+    // list into a text node can leave empty text siblings on either side.
+    let previous: Node | null = null;
+    for (let node: Node | null = item; node && node !== editor && !previous; node = node.parentNode) {
+        previous = node.previousSibling;
+        while (previous instanceof Text && !previous.length) previous = previous.previousSibling;
+    }
+
+    const fallback = document.createRange();
+    fallback.setStartBefore(list);
+    fallback.collapse(true);
+    item.remove();
+    if (!list.children.length) list.remove();
+
+    if (previous) {
+        const caret = document.createRange();
+        let end = previous;
+        while (end.lastChild) end = end.lastChild;
+        if (end instanceof HTMLBRElement) caret.setStartBefore(end);
+        else if (end instanceof HTMLInputElement) caret.setStartAfter(end);
+        else caret.selectNodeContents(end);
+        caret.collapse(end instanceof HTMLBRElement || end instanceof HTMLInputElement);
+        placeCaret(caret.startContainer, caret.startOffset);
+    } else if (list.isConnected) {
+        const paragraph = document.createElement('div');
+        paragraph.append(document.createElement('br'));
+        list.before(paragraph);
+        placeCaret(paragraph, 0);
+    } else {
+        placeCaret(fallback.startContainer, fallback.startOffset);
+    }
+}
+
+// beforeinput covers physical keyboards and deletion from a software keyboard.
 export function bindChecklist(editor: HTMLElement) {
-    function onParagraph(event: InputEvent) {
-        if (event.inputType !== 'insertParagraph' || !event.cancelable || event.isComposing) return;
+    function onBeforeInput(event: InputEvent) {
+        const backward = event.inputType === 'deleteContentBackward';
+        if ((!backward && event.inputType !== 'insertParagraph') || !event.cancelable || event.isComposing) return;
         const selection = window.getSelection();
         if (!selection?.rangeCount) return;
         const range = selection.getRangeAt(0);
@@ -51,6 +86,14 @@ export function bindChecklist(editor: HTMLElement) {
         const item = (node instanceof Element ? node : node.parentElement)?.closest('li');
         const list = item?.parentElement;
         if (!item || !list?.classList.contains(checklistClass) || !item.contains(range.endContainer)) return;
+
+        if (backward) {
+            if (!range.collapsed || item.textContent?.replace(/\u200b/g, '').length) return;
+            event.preventDefault();
+            removeEmptyItem(item, list, editor);
+            notifyEditor(editor);
+            return;
+        }
 
         event.preventDefault();
         if (range.startContainer === item && range.startOffset === 0 && item.firstChild instanceof HTMLInputElement) {
@@ -85,10 +128,10 @@ export function bindChecklist(editor: HTMLElement) {
         }
     }
 
-    editor.addEventListener('beforeinput', onParagraph);
+    editor.addEventListener('beforeinput', onBeforeInput);
     editor.addEventListener('change', onToggle);
     return () => {
-        editor.removeEventListener('beforeinput', onParagraph);
+        editor.removeEventListener('beforeinput', onBeforeInput);
         editor.removeEventListener('change', onToggle);
     };
 }
