@@ -640,3 +640,8 @@
 .habit-stack-main { background: var(--color-card); }
 [data-theme="dark"] input::placeholder { color: var(--color-text-muted); }
 [data-theme="dark"] input[type="checkbox"] { accent-color: var(--color-primary-dark); }
+
+
+.detail-header { flex-wrap: wrap; }
+.detail-header .header-identity { flex: 1 1 8rem; }
+.detail-header > :last-child { margin-inline-start: auto; }

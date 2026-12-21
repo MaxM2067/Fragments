@@ -3,6 +3,7 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useR
 import { ViewState, Habit, Category, DailyLog, DailyProgress, Task, HabitTimerEntry } from './types';
 import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
 import { creditedTenths, revalueHabitHistory, updateHabitLog } from './utils/habitRewards';
+import HabitActions from './components/HabitActions';
 import HabitList from './components/HabitList';
 import Settings from './components/Settings';
 import HabitForm from './components/HabitForm';
@@ -53,7 +54,7 @@ const App: React.FC = () => {
   const [isHydrated, setIsHydrated] = useState(false);
   const [taskCategories, setTaskCategories] = useState<Category[]>([]);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
-  const [viewingTaskId, setViewingTaskId] = useState<string | null>(null);
+  const [viewingTask, setViewingTask] = useState<{ id: string; dueDate: string; readOnly: boolean } | null>(null);
   const [selectedTimer, setSelectedTimer] = useState<SelectedTimer | null>(null);
   const taskState = useTasks(today);
   const taskLogs = useMemo(() => taskRecordsToLogs(taskState.records), [taskState.records]);
@@ -605,7 +606,7 @@ const App: React.FC = () => {
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <Tasks
           tasks={taskState.tasks} records={taskState.records} categories={taskCategories} today={today} weekStart={userWeekStart}
           onIncrement={taskState.increment} onDecrement={taskState.decrement} onToggleTimer={toggleTaskTimer}
-          onViewDetail={id => { setViewingTaskId(id); setView('task-detail'); }} />;
+          onViewDetail={(id, dueDate, readOnly) => { setViewingTask({ id, dueDate, readOnly }); setView('task-detail'); }} />;
       case 'add-task':
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <TaskForm
           key={editingTaskId || 'new-task'} task={taskState.tasks.find(t => t.id === editingTaskId)}
@@ -615,12 +616,20 @@ const App: React.FC = () => {
           onDelete={id => {
             const task = taskState.tasks.find(t => t.id === id);
             if (!task || !window.confirm(`Delete “${task.name}”? This cannot be undone.`)) return;
-            taskState.deleteTask(id); setEditingTaskId(null); setViewingTaskId(null); setView('tasks');
+            taskState.deleteTask(id); setEditingTaskId(null); setViewingTask(null); setView('tasks');
           }} />;
       case 'task-detail': {
-        const task = taskState.tasks.find(t => t.id === viewingTaskId);
+        if (!viewingTask) return null;
+        const { id, dueDate, readOnly } = viewingTask;
+        const task = taskState.tasks.find(t => t.id === id);
+        const occurrence = taskState.records[id]?.[dueDate];
         if (!task) return null;
         return <HabitDetail today={today} taskMode key={task.id} habit={task} category={taskCategories.find(c => c.id === task.categoryId)}
+          headerActions={!readOnly && task.habitType !== 'day_counter' && (
+            <HabitActions header habit={task} progress={occurrence} isRunning={!!occurrence?.timerStartedAt}
+              onToggleTimer={() => toggleTaskTimer(id, dueDate)} onIncrementCompletion={() => taskState.increment(id, dueDate)}
+              onDecrementCompletion={() => taskState.decrement(id, dueDate)} />
+          )}
           logs={taskLogs} userTimezone={userTimezone} userWeekStart={userWeekStart}
           onBack={() => setView('tasks')} onEdit={id => { setEditingTaskId(id); setView('add-task'); }} />;
       }
@@ -666,6 +675,11 @@ const App: React.FC = () => {
           <HabitDetail
             today={today}
             key={habit.id}
+            headerActions={habit.habitType !== 'day_counter' && (
+              <HabitActions header habit={habit} progress={currentLog.progress[habit.id]} isRunning={activeHabitIds.has(habit.id)}
+                intervalAudioStatus={audioStatuses[habit.id]} onToggleTimer={toggleTimer}
+                onIncrementCompletion={handleIncrementCompletion} onDecrementCompletion={handleDecrementCompletion} />
+            )}
             habit={habit}
             category={categories.find(c => c.id === habit.categoryId)}
             logs={logs}

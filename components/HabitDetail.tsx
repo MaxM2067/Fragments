@@ -27,6 +27,7 @@ import {
 import { getStorageValue, NOTES_KEY_PREFIX, setStorageValue, updateJournal, STORAGE_KEYS } from '../utils/storage';
 
 interface Props {
+    headerActions: React.ReactNode;
     today: string;
     taskMode?: boolean;
     habit: Habit;
@@ -93,6 +94,7 @@ const NoteBlock: React.FC<{
 
 const HabitDetail: React.FC<Props> = ({
     today,
+    headerActions,
     taskMode = false,
     habit,
     category,
@@ -405,6 +407,7 @@ const HabitDetail: React.FC<Props> = ({
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {headerActions}
                     {habit.habitType === 'day_counter' && onResetDayCounter && (
                         <button
                             onClick={() => onResetDayCounter(habit.id)}

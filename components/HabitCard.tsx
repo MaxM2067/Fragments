@@ -1,9 +1,10 @@
+import HabitActions, { getHabitActionState } from './HabitActions';
 import { readNotes } from '../utils/notes';
 
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { Play, Pause, Check, Minus, Star, Gem, Pencil, LoaderCircle } from 'lucide-react';
+import { Minus, Star, Gem, Pencil } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getStorageValue, NOTES_KEY_PREFIX } from '../utils/storage';
 import { formatTimerDuration, getHabitIntervalDuration, intervalSessionElapsed, timerGoalSeconds } from '../utils/intervalTimer';
@@ -133,14 +134,9 @@ const HabitCard: React.FC<Props> = ({
   onViewDetail
 }) => {
   const reduceMotion = useReducedMotion();
-  const [showMinus, setShowMinus] = useState(false);
-  const [minusTimerKey, setMinusTimerKey] = useState(0);
   const elapsedTime = progress?.elapsedTime || 0;
-  const completions = progress?.completions || 0;
   const stepsCompleted = progress?.stepsCompleted || 0;
-  const moneyEarned = progress?.moneyEarned || 0;
-  const isMultiStep = habit.stepType === 'multiple';
-  const isMoneyGoal = habit.goalFormat === '$';
+  const { completed, stepsCount, hasTimer, isMultiStep } = getHabitActionState(habit, progress);
   const isDayCounter = habit.habitType === 'day_counter';
 
   const daysElapsed = useMemo(() => {
@@ -176,44 +172,13 @@ const HabitCard: React.FC<Props> = ({
     }
   }, [isSwiped, onSwipe]);
 
-  // Timer for minus button
-  React.useEffect(() => {
-    if (showMinus) {
-      const timer = setTimeout(() => setShowMinus(false), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [showMinus, minusTimerKey]);
-
-  const stepsCount = useMemo(() => {
-    if (!isMultiStep || !habit.goal || !habit.stepValue) return 0;
-    return Math.floor(habit.goal / habit.stepValue);
-  }, [isMultiStep, habit.goal, habit.stepValue]);
-
-  const isActuallyCompleted = isDayCounter
-    ? isDayCounterGoalReached
-    : isMoneyGoal
-      ? (isMultiStep ? stepsCount > 0 && stepsCompleted >= stepsCount : !!progress?.completed || moneyEarned > 0)
-      : isMultiStep
-        ? (stepsCount > 0 && stepsCompleted >= stepsCount)
-        : !!progress?.completed || completions > 0;
-
-  const handleIncrement = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setShowMinus(true);
-    setMinusTimerKey(prev => prev + 1);
-    onIncrementCompletion(habit.id);
-  };
+  const isActuallyCompleted = isDayCounter ? isDayCounterGoalReached : completed;
 
   const intervalDuration = getHabitIntervalDuration(habit);
   const goalSeconds = timerGoalSeconds(habit);
   const displayedElapsed = intervalDuration ? intervalSessionElapsed(elapsedTime, intervalDuration, isRunning) : elapsedTime;
   const isGoalHabit = goalSeconds > 0 && !isMultiStep;
-  const hasTimer = (isGoalHabit || habit.oneTimeValue) && !isMultiStep;
   const progressPercent = isGoalHabit ? Math.min(100, (displayedElapsed / goalSeconds) * 100) : (isActuallyCompleted ? 100 : 0);
-
-  const displayCount = isMoneyGoal ? moneyEarned : (isMultiStep ? stepsCompleted : completions);
-  const shouldShowCountBadge = isMoneyGoal ? displayCount > 0 : ((isMultiStep && displayCount > 0) || (!isMultiStep && displayCount >= 2));
-  const formatMoney = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, ''));
 
   // Circular progress config
   const iconWrapSize = 32;
@@ -364,20 +329,6 @@ const HabitCard: React.FC<Props> = ({
 
           {/* Check / Decrement buttons */}
           <div className="flex items-center gap-1 shrink-0 justify-end" onClick={(e) => e.stopPropagation()}>
-            {hasTimer && !isDayCounter && (
-                    <button
-                      disabled={readOnly || (!isRunning && intervalAudioStatus === 'preparing')}
-                      aria-label={`${isRunning ? "Pause" : intervalAudioStatus === 'preparing' ? "Preparing audio for" : "Start"} ${habit.name}`}
-                      onClick={(e) => { e.stopPropagation(); onToggleTimer(habit.id); }}
-                      className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 border transition-all ${isRunning
-                        ? 'bg-amber-500 text-white shadow-sm border-amber-600/20'
-                        : 'bg-slate-50 text-amber-500 border-amber-200/50'}`}
-                    >
-                      {isRunning ? <Pause size={16} fill="currentColor" /> : intervalAudioStatus === 'preparing'
-                        ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />
-                        : <Play size={16} fill="currentColor" className="ml-0.5" />}
-                    </button>
-            )}
             {isDayCounter ? (
               <div
                 className={`w-11 h-11 rounded-full flex flex-col items-center justify-center relative z-10 border ${isDayCounterGoalReached ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-card text-slate-700 border-slate-200'}`}
@@ -386,51 +337,9 @@ const HabitCard: React.FC<Props> = ({
                 <span className={`text-[10px] font-bold ${isDayCounterGoalReached ? 'text-emerald-100' : 'text-slate-400'}`}>days</span>
               </div>
             ) : (
-              <>
-
-                  {showMinus && (displayCount > 0 || isActuallyCompleted) && (
-                    <button
-                      disabled={readOnly}
-                      aria-label={`Undo ${habit.name}`}
-                      onClick={(e) => { e.stopPropagation(); onDecrementCompletion(habit.id); setMinusTimerKey(prev => prev + 1); }}
-                      className="w-11 h-11 bg-slate-200/60 text-slate-500 rounded-block flex items-center justify-center active:scale-90 shrink-0 mr-0 border border-slate-300/30"
-                    >
-                      <Minus size={16} strokeWidth={3} />
-                    </button>
-                  )}
-
-
-                <div className="relative">
-                  <button
-                    disabled={readOnly}
-                    aria-label={`Complete ${habit.name}`}
-                    onClick={handleIncrement}
-                    className={`w-11 h-11 rounded-block flex items-center justify-center transition-colors duration-100 active:scale-95 relative z-10 border ${isActuallyCompleted
-                      ? 'bg-emerald-500 text-white border-emerald-600'
-                      : 'bg-card text-emerald-500 border-emerald-100'
-                      }`}
-                  >
-                    {isMoneyGoal ? (
-                      <span className="text-[10px] font-black">+${formatMoney(habit.stepValue || 1)}</span>
-                    ) : !isMultiStep && habit.rewardValue && habit.rewardValue > 1 ? (
-                      <span className="text-base font-black">+{habit.rewardValue}</span>
-                    ) : (
-                      <Check size={24} strokeWidth={4} />
-                    )}
-                  </button>
-
-
-                    {shouldShowCountBadge && (
-                      <span
-                        className="absolute -top-1 -right-1 bg-emerald-500 text-white text-[10px] font-black min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center shadow-sm border-2 border-white z-20"
-                      >
-                        {isMoneyGoal ? `$${formatMoney(displayCount)}` : displayCount}
-                      </span>
-                    )}
-
-
-                </div>
-              </>
+              <HabitActions habit={habit} progress={progress} readOnly={readOnly} isRunning={isRunning}
+                intervalAudioStatus={intervalAudioStatus} onToggleTimer={onToggleTimer}
+                onIncrementCompletion={onIncrementCompletion} onDecrementCompletion={onDecrementCompletion} />
             )}
           </div>
         </div>

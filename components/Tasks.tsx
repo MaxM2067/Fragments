@@ -34,7 +34,7 @@ const repeatLabel = (schedule: TaskSchedule, weekStart: 'monday' | 'sunday'): st
 export default function Tasks({ tasks, records, categories, today, weekStart, onIncrement, onDecrement, onToggleTimer, onViewDetail }: {
   tasks: Task[]; records: TaskRecords; categories: Category[]; today: string; weekStart: 'monday' | 'sunday';
   onIncrement: (id: string, dueDate?: string) => void; onDecrement: (id: string, dueDate?: string) => void;
-  onToggleTimer: (id: string, dueDate: string) => void; onViewDetail: (id: string) => void;
+  onToggleTimer: (id: string, dueDate: string) => void; onViewDetail: (id: string, dueDate: string, readOnly: boolean) => void;
 }) {
   const [prefs, setPrefs] = useState<Preferences>({ sortBy: 'time', filter: 'all', collapsed: ['done'], period: 'today' });
   const [loaded, setLoaded] = useState(false);
@@ -146,7 +146,7 @@ export default function Tasks({ tasks, records, categories, today, weekStart, on
               : subtitleText);
             return <div key={`${task.id}:${p.dueDate}`}>
               <HabitCard allowSkip={false} readOnly={readOnly} subtitle={subtitle} habit={task} category={categories.find(c => c.id === task.categoryId)} progress={p} isRunning={!readOnly && !!p.timerStartedAt}
-                onUpdate={() => {}} onToggleTimer={() => onToggleTimer(task.id, p.dueDate)} onIncrementCompletion={() => onIncrement(task.id, p.dueDate)} onDecrementCompletion={() => onDecrement(task.id, p.dueDate)} onSkip={() => {}} isSwiped={false} onSwipe={() => {}} onViewDetail={onViewDetail} />
+                onUpdate={() => {}} onToggleTimer={() => onToggleTimer(task.id, p.dueDate)} onIncrementCompletion={() => onIncrement(task.id, p.dueDate)} onDecrementCompletion={() => onDecrement(task.id, p.dueDate)} onSkip={() => {}} isSwiped={false} onSwipe={() => {}} onViewDetail={() => onViewDetail(task.id, p.dueDate, readOnly)} />
             </div>;
           })}</div>}
       </div>;

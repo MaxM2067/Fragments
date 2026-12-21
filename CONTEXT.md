@@ -206,3 +206,6 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 ## Appearance
 - Settings includes a Dark theme switch. Light is the initial theme. The device preference is read from localStorage before first paint and applies across the app, including native controls and chart labels.
 - Dark palette tokens live in `theme.css`. The Tailwind configuration maps existing text, surface and border shades to separate tokens and preserves the light palette.
+
+## Detail header actions
+- Notes and Stats share the list's completion, undo and timer controls. A habit action updates today in the app timezone. Task details retain the occurrence date selected in the list, including future and overdue occurrences. Yesterday's task history stays read-only, and passive day counters keep their reset action.
