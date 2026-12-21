@@ -1,3 +1,4 @@
+import { readNotes } from './notes';
 import { Category, DailyLog, Habit, Task, TaskRecords } from '../types';
 import {
     getStorageEntriesByPrefix,
@@ -150,9 +151,13 @@ export const applyBackup = async (backup: FragmentsBackupV1): Promise<void> => {
     await Promise.all(noteKeys.map(key => removeStorageValue(key)));
 
     await setStorageValues(mainEntries);
+    const templates = new Map([...backup.data.habits, ...(backup.data.tasks || [])].map(owner =>
+        [NOTES_KEY_PREFIX + owner.id, owner.notesTemplate]
+    ));
     const importedNotes = Object.entries(backup.data.notes).reduce<Record<string, unknown>>((acc, [key, value]) => {
         if (key.startsWith(NOTES_KEY_PREFIX)) {
-            acc[key] = value;
+            const notes = readNotes(value, templates.get(key));
+            if (Object.keys(notes).length) acc[key] = notes;
         }
         return acc;
     }, {});

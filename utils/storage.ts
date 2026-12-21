@@ -1,3 +1,5 @@
+import { readNotes } from './notes';
+
 const DB_NAME = 'fragments-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'kv';
@@ -223,3 +225,45 @@ export const migrateLocalStorageToIndexedDb = async (): Promise<void> => {
     await setStorageValues(migrationEntries);
     await setStorageValue(STORAGE_KEYS.migratedFlag, true);
 };
+
+// Apply each edit to the latest journal so concurrent edits to other days survive.
+export async function updateJournal(key: string, update: (saved: unknown) => Record<string, string>) {
+    const applyLocal = () => {
+        const notes = update(readFromLocalStorageFallback(key));
+        if (Object.keys(notes).length) writeToLocalStorageFallback(key, notes);
+        else localStorage.removeItem(key);
+    };
+    if (!isIndexedDbAvailable()) return applyLocal();
+    let store: IDBObjectStore;
+    try { store = await readWriteTransaction(); } catch { return applyLocal(); }
+    await new Promise<void>((resolve, reject) => {
+        const transaction = store.transaction;
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error || new Error('Journal update aborted.'));
+        const request = store.get(key);
+        request.onsuccess = () => {
+            const notes = update(request.result?.value);
+            if (Object.keys(notes).length) store.put({ key, value: notes });
+            else store.delete(key);
+        };
+    });
+}
+
+export async function cleanHistoricalNotes() {
+    const flag = 'habitly_cleaned_empty_notes_v1';
+    if (await getStorageValue<boolean>(flag)) return;
+    type Owner = { id: string; notesTemplate?: string };
+    const [habits, tasks, keys] = await Promise.all([
+        getStorageValue<Owner[]>(STORAGE_KEYS.habits),
+        getStorageValue<Owner[]>(STORAGE_KEYS.tasks),
+        listStorageKeys(),
+    ]);
+    const owners = [...(Array.isArray(habits) ? habits : []), ...(Array.isArray(tasks) ? tasks : [])];
+    const templates = new Map(owners.map(owner =>
+        [NOTES_KEY_PREFIX + owner.id, owner.notesTemplate]
+    ));
+    await Promise.all(keys.filter(key => key.startsWith(NOTES_KEY_PREFIX)).map(key =>
+        updateJournal(key, saved => readNotes(saved, templates.get(key)))
+    ));
+    await setStorageValue(flag, true);
+}

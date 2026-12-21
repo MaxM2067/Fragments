@@ -6,10 +6,10 @@ import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
     formatDateInTimezone,
-    getTodayInTimezone,
     formatDateStringForDisplay,
     parseDateString
 } from '../utils/dateUtils';
+import { hasNoteContent, readNotes } from '../utils/notes';
 import { bindChecklist } from '../utils/noteChecklist';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { getHabitIntervalDuration, formatTimerDuration } from '../utils/intervalTimer';
@@ -24,9 +24,10 @@ import {
     Cell,
     ReferenceLine
 } from 'recharts';
-import { getStorageValue, NOTES_KEY_PREFIX, setStorageValue, STORAGE_KEYS } from '../utils/storage';
+import { getStorageValue, NOTES_KEY_PREFIX, setStorageValue, updateJournal, STORAGE_KEYS } from '../utils/storage';
 
 interface Props {
+    today: string;
     taskMode?: boolean;
     habit: Habit;
     category?: Category;
@@ -56,7 +57,7 @@ const NoteBlock: React.FC<{
 
     // Keep contentEditable value in sync with state.
     useEffect(() => {
-        if (blockRef.current && blockRef.current.innerHTML !== content) {
+        if (blockRef.current && document.activeElement !== blockRef.current && blockRef.current.innerHTML !== content) {
             blockRef.current.innerHTML = content;
         }
     }, [content]);
@@ -79,7 +80,7 @@ const NoteBlock: React.FC<{
                     onChange(date, e.currentTarget.innerHTML);
                 }}
                 onBlur={(e) => {
-                    onChange(date, e.currentTarget.innerHTML);
+                    if (e.currentTarget.innerHTML !== content) e.currentTarget.innerHTML = content;
                     onBlur();
                 }}
                 onFocus={onFocus}
@@ -91,6 +92,7 @@ const NoteBlock: React.FC<{
 };
 
 const HabitDetail: React.FC<Props> = ({
+    today,
     taskMode = false,
     habit,
     category,
@@ -187,9 +189,7 @@ const HabitDetail: React.FC<Props> = ({
     const [allNotes, setAllNotes] = useState<Record<string, string>>({});
     const [notesLoaded, setNotesLoaded] = useState(false);
 
-    const today = useMemo(() => {
-        return getTodayInTimezone(userTimezone);
-    }, [userTimezone]);
+    const [editingDate, setEditingDate] = useState<string | null>(null);
 
     // Scroll to top on mount
     useEffect(() => {
@@ -202,25 +202,7 @@ const HabitDetail: React.FC<Props> = ({
             const saved = await getStorageValue<unknown>(`${NOTES_KEY_PREFIX}${habit.id}`);
             if (isCancelled) return;
 
-            let parsedNotes: Record<string, string> = {};
-            if (saved && typeof saved === 'object') {
-                parsedNotes = saved as Record<string, string>;
-            } else if (typeof saved === 'string') {
-                try {
-                    const parsed = JSON.parse(saved);
-                    parsedNotes = typeof parsed === 'object' && parsed !== null
-                        ? (parsed as Record<string, string>)
-                        : { legacy: saved };
-                } catch {
-                    parsedNotes = { legacy: saved };
-                }
-            }
-
-            if (!parsedNotes[today] && habit.notesTemplate) {
-                parsedNotes[today] = habit.notesTemplate;
-            }
-
-            setAllNotes(parsedNotes);
+            setAllNotes(readNotes(saved));
             setNotesLoaded(true);
         };
         void loadNotes();
@@ -229,32 +211,30 @@ const HabitDetail: React.FC<Props> = ({
             isCancelled = true;
             setNotesLoaded(false);
         };
-    }, [habit.id, habit.notesTemplate, today]);
-
-    useEffect(() => {
-        if (!notesLoaded) return;
-        const timer = setTimeout(() => {
-            void setStorageValue(`${NOTES_KEY_PREFIX}${habit.id}`, allNotes);
-        }, 1000);
-        return () => clearTimeout(timer);
-    }, [allNotes, habit.id, notesLoaded]);
+    }, [habit.id]);
 
     const handleNoteCommand = (command: RichTextCommand) => {
         applyRichTextCommand(command);
     };
 
     const handleNoteChange = (date: string, newContent: string) => {
-        setAllNotes(prev => ({
-            ...prev,
-            [date]: newContent
-        }));
+        const keep = (date === 'legacy' || newContent !== habit.notesTemplate) && hasNoteContent(newContent);
+        const edit = (notes: Record<string, string>) => {
+            const next = { ...notes };
+            if (keep) next[date] = newContent;
+            else delete next[date];
+            return next;
+        };
+        setAllNotes(edit);
+        void updateJournal(NOTES_KEY_PREFIX + habit.id, saved => {
+            // Startup and backup import both normalize journals to day maps.
+            return edit((saved ?? {}) as Record<string, string>);
+        });
     };
 
-    const hasAnyNotes = useMemo(() => {
-        return Object.values(allNotes).some((content: string) =>
-            content && content.replace(/<[^>]*>/g, '').trim().length > 0
-        );
-    }, [allNotes]);
+    const hasAnyNotes = Object.keys(allNotes).length > 0;
+    const historyDates = new Set(Object.keys(allNotes));
+    if (editingDate) historyDates.add(editingDate);
 
     // --- Stats Logic ---
     const [weekOffset, setWeekOffset] = useState(0);
@@ -479,12 +459,13 @@ const HabitDetail: React.FC<Props> = ({
                             key="notes"
                         >
                             <div className="px-0.5 pt-4">
-                                <div className="space-y-2">
+                                {notesLoaded && <div className="space-y-2">
                                     {/* Today's Block */}
                                     <NoteBlock
+                                        key={today}
                                         date={today}
                                         label="Today's Notes"
-                                        content={allNotes[today] || ''}
+                                        content={allNotes[today] ?? habit.notesTemplate ?? ''}
                                         onChange={handleNoteChange}
                                         onFocus={handleFocus}
                                         onBlur={handleBlur}
@@ -492,7 +473,7 @@ const HabitDetail: React.FC<Props> = ({
                                     />
 
                                     {/* Historical Blocks */}
-                                    {Object.keys(allNotes)
+                                    {Array.from(historyDates)
                                         .filter(date => date !== today && date !== 'legacy')
                                         .sort((a, b) => b.localeCompare(a)) // Latest first
                                         .map(date => (
@@ -504,26 +485,26 @@ const HabitDetail: React.FC<Props> = ({
                                                     Intl.DateTimeFormat().resolvedOptions().locale || 'en-US',
                                                     { weekday: 'long', month: 'short', day: 'numeric' }
                                                 )}
-                                                content={allNotes[date]}
+                                                content={allNotes[date] || ''}
                                                 onChange={handleNoteChange}
-                                                onFocus={handleFocus}
-                                                onBlur={handleBlur}
+                                                onFocus={() => { setEditingDate(date); handleFocus(); }}
+                                                onBlur={() => { setEditingDate(null); handleBlur(); }}
                                             />
                                         ))
                                     }
 
                                     {/* Legacy Block */}
-                                    {allNotes.legacy && allNotes.legacy.replace(/<[^>]*>/g, '').trim().length > 0 && (
+                                    {historyDates.has('legacy') && (
                                         <NoteBlock
                                             date="legacy"
                                             label="Older Notes"
-                                            content={allNotes.legacy}
+                                            content={allNotes.legacy || ''}
                                             onChange={handleNoteChange}
-                                            onFocus={handleFocus}
-                                            onBlur={handleBlur}
+                                            onFocus={() => { setEditingDate('legacy'); handleFocus(); }}
+                                            onBlur={() => { setEditingDate(null); handleBlur(); }}
                                         />
                                     )}
-                                </div>
+                                </div>}
                             </div>
 
                             {/* Sticky Toolbar */}

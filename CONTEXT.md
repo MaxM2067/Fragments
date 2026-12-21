@@ -198,3 +198,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 ## Fractional habit rewards
 - Habit Frag Value accepts tenths. Each habit carries its own remainder across dates. Daily progress stores earned tenths alongside whole fragments credited on that date. Legacy records contain whole fragments only. A completed cycle still counts toward Daily Minimum even before a whole fragment is earned.
 - Saving a different Frag Value reprices that habit's logged reward cycles at the new rate, in calendar order. New reward entries store cycle counts. For older records the count is estimated from the credited amount and the previous rate, since historical rates were not saved. Habit settings and updated logs are persisted in one IndexedDB transaction.
+
+## Daily notes
+- Tasks and habits share the journal editor. Opening today's field previews the owner's template. Only edits with content create a stored day. Clearing a day removes it from storage, and an empty historical field disappears on blur.
+- Startup cleanup and backup import remove empty rich text and dated entries identical to the owner's current template. Legacy undated text, checked items and embedded media are preserved.

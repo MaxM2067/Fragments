@@ -17,7 +17,7 @@ import { DEFAULT_INTERVAL_SPEECH, normalizeIntervalSpeech } from './utils/interv
 import type { IntervalSpeechSettings } from './utils/intervalVoices';
 import { taskRecordsToLogs } from './utils/taskUtils';
 import { getTodayInTimezone } from './utils/dateUtils';
-import { getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, setStorageValues, STORAGE_KEYS } from './utils/storage';
+import { cleanHistoricalNotes, getStorageValue, migrateLocalStorageToIndexedDb, setStorageValue, setStorageValues, STORAGE_KEYS } from './utils/storage';
 
 const Statistics = lazy(() => import('./components/Statistics'));
 const HabitDetail = lazy(() => import('./components/HabitDetail'));
@@ -140,6 +140,7 @@ const App: React.FC = () => {
     let isCancelled = false;
     const hydrateState = async () => {
       await migrateLocalStorageToIndexedDb();
+      await cleanHistoricalNotes();
       const [savedHabits, savedCategories, savedLogs, savedTimezone, savedWeekStart, savedTimers, savedTaskCategories, savedIntervalSpeech, savedShowFrequentHabits] = await Promise.all([
         getStorageValue<Habit[]>(STORAGE_KEYS.habits),
         getStorageValue<Category[]>(STORAGE_KEYS.categories),
@@ -605,7 +606,7 @@ const App: React.FC = () => {
       case 'task-detail': {
         const task = taskState.tasks.find(t => t.id === viewingTaskId);
         if (!task) return null;
-        return <HabitDetail taskMode key={task.id} habit={task} category={taskCategories.find(c => c.id === task.categoryId)}
+        return <HabitDetail today={today} taskMode key={task.id} habit={task} category={taskCategories.find(c => c.id === task.categoryId)}
           logs={taskLogs} userTimezone={userTimezone} userWeekStart={userWeekStart}
           onBack={() => setView('tasks')} onEdit={id => { setEditingTaskId(id); setView('add-task'); }} />;
       }
@@ -648,6 +649,7 @@ const App: React.FC = () => {
         if (!habit) return null;
         return (
           <HabitDetail
+            today={today}
             key={habit.id}
             habit={habit}
             category={categories.find(c => c.id === habit.categoryId)}

@@ -1,3 +1,4 @@
+import { readNotes } from '../utils/notes';
 
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
@@ -157,23 +158,7 @@ const HabitCard: React.FC<Props> = ({
     const loadHasNotes = async () => {
       const saved = await getStorageValue<unknown>(`${NOTES_KEY_PREFIX}${habit.id}`);
       if (isCancelled) return;
-      if (!saved) {
-        setHasNotes(false);
-        return;
-      }
-      if (typeof saved === 'object' && saved !== null) {
-        setHasNotes(
-          Object.values(saved as Record<string, string>).some(content =>
-            typeof content === 'string' && content.replace(/<[^>]*>/g, '').trim().length > 0
-          )
-        );
-        return;
-      }
-      if (typeof saved === 'string') {
-        setHasNotes(saved.replace(/<[^>]*>/g, '').trim().length > 0);
-        return;
-      }
-      setHasNotes(false);
+      setHasNotes(Object.keys(readNotes(saved)).length > 0);
     };
     void loadHasNotes();
     return () => {
