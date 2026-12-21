@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Highlighter, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -525,6 +525,14 @@ const HabitDetail: React.FC<Props> = ({
                                                     className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <Bold size={22} strokeWidth={3} />
+                                                </button>
+                                                <button
+                                                    aria-label="Highlight"
+                                                    title="Highlight"
+                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('highlight'); }}
+                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                >
+                                                    <Highlighter size={22} />
                                                 </button>
                                                 <button
                                                     aria-label="Italic"

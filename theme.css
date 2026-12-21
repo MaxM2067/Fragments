@@ -9,6 +9,7 @@
 */
 
 :root {
+    --note-highlight: #ffe477;
     /* ── Background gradient ── */
     --bg-gradient: linear-gradient(135deg, #1CA2DC, #5AAA62);
 
@@ -306,6 +307,11 @@
     scrollbar-width: none;
 }
 
+[contenteditable] mark {
+    background-color: var(--note-highlight);
+    color: inherit;
+}
+
 /* Rich text notes placeholder */
 [contenteditable]:empty:before {
     content: attr(placeholder);
@@ -590,6 +596,7 @@
 [data-theme="dark"] .calendar-adjacent { opacity: 1; }
 
 :root[data-theme="dark"] {
+    --note-highlight: #8a345f;
     color-scheme: dark;
     --color-workspace: #171d1c;
     --color-card: #202826;

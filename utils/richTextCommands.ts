@@ -1,6 +1,6 @@
 import { insertChecklist } from './noteChecklist';
 
-export type RichTextCommand = 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList' | 'insertChecklist';
+export type RichTextCommand = 'bold' | 'italic' | 'highlight' | 'insertUnorderedList' | 'insertOrderedList' | 'insertChecklist';
 
 const getCurrentRange = (): Range | null => {
     const selection = window.getSelection();
@@ -18,9 +18,7 @@ const moveCaretToEnd = (node: Node) => {
     selection.addRange(range);
 };
 
-const wrapSelectionWithTag = (tag: 'b' | 'i') => {
-    const range = getCurrentRange();
-    if (!range) return;
+const wrapSelectionWithTag = (range: Range, tag: 'b' | 'i' | 'mark') => {
 
     const wrapper = document.createElement(tag);
 
@@ -50,9 +48,7 @@ const wrapSelectionWithTag = (tag: 'b' | 'i') => {
     moveCaretToEnd(wrapper);
 };
 
-const insertListFromSelection = (ordered: boolean) => {
-    const range = getCurrentRange();
-    if (!range) return;
+const insertListFromSelection = (range: Range, ordered: boolean) => {
 
     const list = document.createElement(ordered ? 'ol' : 'ul');
     const selectedText = range.toString().trim();
@@ -71,22 +67,20 @@ const insertListFromSelection = (ordered: boolean) => {
 };
 
 export const applyRichTextCommand = (command: RichTextCommand) => {
+    const range = getCurrentRange();
+    if (!range) return;
+    const node = range.commonAncestorContainer;
+    const editor = (node instanceof Element ? node : node.parentElement)?.closest('[contenteditable="true"]');
+    if (!editor) return;
+
     if (command === 'insertChecklist') {
-        const range = getCurrentRange();
-        if (range) insertChecklist(range);
-        return;
+        insertChecklist(range);
+    } else if (command === 'insertOrderedList' || command === 'insertUnorderedList') {
+        insertListFromSelection(range, command === 'insertOrderedList');
+    } else {
+        const tags = { bold: 'b', italic: 'i', highlight: 'mark' } as const;
+        wrapSelectionWithTag(range, tags[command]);
     }
-    if (command === 'bold') {
-        wrapSelectionWithTag('b');
-        return;
-    }
-    if (command === 'italic') {
-        wrapSelectionWithTag('i');
-        return;
-    }
-    if (command === 'insertOrderedList') {
-        insertListFromSelection(true);
-        return;
-    }
-    insertListFromSelection(false);
+    // Range mutations do not fire the input event used by both autosaving editors.
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
 };

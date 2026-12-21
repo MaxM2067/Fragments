@@ -21,10 +21,6 @@ function notifyEditor(editor: HTMLElement) {
 }
 
 export function insertChecklist(range: Range) {
-    const anchor = range.commonAncestorContainer;
-    const editor = (anchor instanceof Element ? anchor : anchor.parentElement)?.closest<HTMLElement>('[contenteditable="true"]');
-    if (!editor) return;
-
     const list = document.createElement('ul');
     list.className = checklistClass;
     const lines = window.getSelection()?.toString().split(/\r?\n/) ?? [''];
@@ -37,7 +33,6 @@ export function insertChecklist(range: Range) {
     } else {
         placeCaret(last, 1);
     }
-    notifyEditor(editor);
 }
 
 function removeEmptyItem(item: HTMLLIElement, list: HTMLElement, editor: HTMLElement) {
