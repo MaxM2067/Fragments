@@ -105,7 +105,7 @@ const IntervalVoiceSettings: React.FC<Props> = ({ value, onSave, timerRunning, o
   };
 
   const changed = draft.voice !== value.voice || draft.pronunciation !== value.pronunciation;
-  const selectClass = 'w-full min-h-11 bg-white px-3 pr-9 rounded-block text-sm font-semibold outline-none border border-[var(--color-border)] focus:border-emerald-600 appearance-none';
+  const selectClass = 'w-full min-h-11 bg-card px-3 pr-9 rounded-block text-sm font-semibold outline-none border border-[var(--color-border)] focus:border-emerald-600 appearance-none';
 
   return (
     <section className="space-y-3" aria-label="Interval timer voice">
@@ -124,7 +124,7 @@ const IntervalVoiceSettings: React.FC<Props> = ({ value, onSave, timerRunning, o
         <p className="text-xs text-slate-500">US English. First use downloads about 40 MB; speech is then generated on this device. Other languages use a standard voice.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={togglePreview} disabled={loading || timerRunning}
-            className="min-h-11 bg-white border border-[var(--color-border)] text-slate-700 rounded-block font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50">
+            className="min-h-11 bg-card border border-[var(--color-border)] text-slate-700 rounded-block font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50">
             {playing ? <Square size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
             {playing ? 'Stop' : loading ? 'Preparing…' : error && !preview ? 'Retry preview' : 'Preview'}
           </button>

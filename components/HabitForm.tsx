@@ -141,7 +141,7 @@ const HabitForm: React.FC<Props> = ({
     <button type="button" onClick={onClick}
       className={`flex items-center gap-1 px-3 py-2 rounded-block text-xs font-semibold transition-colors border ${active
         ? 'bg-emerald-600 text-white border-emerald-700 '
-        : 'bg-white text-slate-400 border-slate-100'}`}
+        : 'bg-card text-slate-400 border-slate-100'}`}
     >{iconEl}{label}</button>
   );
 
@@ -154,7 +154,7 @@ const HabitForm: React.FC<Props> = ({
       {/* Sticky Header — Fixed at the very top of the scroll container */}
       <div className="screen-header form-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
-          <button aria-label={taskMode ? "Back to tasks" : "Back to habits"} onClick={onCancel} type="button" className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
+          <button aria-label={taskMode ? "Back to tasks" : "Back to habits"} onClick={onCancel} type="button" className="w-11 h-11 bg-card rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
             <ChevronLeft size={18} className="text-cozy-text" />
           </button>
           <h2 className="text-base font-semibold text-cozy-text tracking-tight">{isEditing ? (taskMode ? 'Edit Task' : 'Edit Habit') : (taskMode ? 'New Task' : 'New Habit')}</h2>
@@ -168,7 +168,7 @@ const HabitForm: React.FC<Props> = ({
               onClick={() => onToggleSkip(initialHabit.id)}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-block text-[10px] font-semibold uppercase tracking-wide transition-colors border ${isSkipped
                 ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-400 border-slate-100 hover:border-slate-200'}`}
+                : 'bg-card text-slate-400 border-slate-100 hover:border-slate-200'}`}
             >
               <Minus size={14} className={isSkipped ? 'text-white' : 'text-slate-300'} />
               <span className="form-skip-label">{isSkipped ? 'Skipped today' : 'Skip today'}</span>
@@ -207,7 +207,7 @@ const HabitForm: React.FC<Props> = ({
               {categories.map(cat => (
                 <button key={cat.id} type="button" onClick={() => setCategoryId(cat.id)}
                   className={`px-3 py-1.5 rounded-block text-[11px] font-semibold transition-colors border ${categoryId === cat.id
-                    ? ' translate-y-[-1px]' : 'bg-white text-slate-400 border-slate-100'}`}
+                    ? ' translate-y-[-1px]' : 'bg-card text-slate-400 border-slate-100'}`}
                   style={categoryId === cat.id ? { backgroundColor: `${cat.color}30`, borderColor: cat.color, color: 'var(--color-text)' } : {}}
                 >{cat.name}</button>
               ))}
@@ -232,7 +232,7 @@ const HabitForm: React.FC<Props> = ({
           {!taskMode && <button type="button" disabled={isMainDisabled && !isMain} aria-pressed={isMain} onClick={() => setIsMain(!isMain)}
             className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${isMain
               ? 'bg-emerald-600 text-white border-emerald-700'
-              : isMainDisabled ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed' : 'bg-white text-slate-400 border-slate-100'}`}
+              : isMainDisabled ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed' : 'bg-card text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
               <Star size={16} fill={isMain ? "currentColor" : "none"} />
@@ -241,7 +241,7 @@ const HabitForm: React.FC<Props> = ({
             </div>
             <div className={`w-8 h-5 rounded-full relative transition-colors ${isMain ? 'bg-white/30' : 'bg-slate-100'}`}>
               <div style={{ transform: `translateX(${ isMain ? 14 : 2 }px)` }}
-                className={`absolute top-0.5 w-4 h-4 rounded-full ${isMain ? 'bg-white' : 'bg-slate-300'}`} />
+                className={`absolute top-0.5 w-4 h-4 rounded-full ${isMain ? 'bg-card' : 'bg-slate-300'}`} />
             </div>
           </button>}
 
@@ -249,7 +249,7 @@ const HabitForm: React.FC<Props> = ({
           <button type="button" aria-pressed={dailyMinimum} onClick={() => setDailyMinimum(!dailyMinimum)}
             className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${dailyMinimum
               ? 'bg-amber-50 text-amber-800 border-amber-300'
-              : 'bg-white text-slate-400 border-slate-100'}`}
+              : 'bg-card text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
               <Gem size={16} fill={dailyMinimum ? "currentColor" : "none"} />
@@ -265,7 +265,7 @@ const HabitForm: React.FC<Props> = ({
           <button type="button" aria-pressed={keepInListWhenDone} onClick={() => setKeepInListWhenDone(!keepInListWhenDone)}
             className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${keepInListWhenDone
               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-white text-slate-400 border-slate-100'}`}
+              : 'bg-card text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
               <Layers size={16} />
@@ -281,7 +281,7 @@ const HabitForm: React.FC<Props> = ({
           <button type="button" aria-pressed={showNotesTemplate} onClick={() => setShowNotesTemplate(!showNotesTemplate)}
             className={`w-full px-4 py-2.5 rounded-block border transition-colors flex items-center justify-between font-semibold text-sm ${showNotesTemplate
               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-white text-slate-400 border-slate-100'}`}
+              : 'bg-card text-slate-400 border-slate-100'}`}
           >
             <div className="flex items-center gap-2">
               <FileText size={16} />
@@ -305,13 +305,13 @@ const HabitForm: React.FC<Props> = ({
                     onInput={(e) => setNotesTemplate(e.currentTarget.innerHTML)}
                     onFocus={() => setIsTemplateFocused(true)}
                     onBlur={() => setTimeout(() => setIsTemplateFocused(false), 200)}
-                    className="w-full min-h-[120px] bg-white rounded-block px-4 py-3 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-indigo-300 transition-colors"
+                    className="w-full min-h-[120px] bg-card rounded-block px-4 py-3 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-indigo-300 transition-colors"
                     placeholder="Write your template here... (e.g. Daily reflection: <br>1. <br>2.)"
                   />
 
                     {isTemplateFocused && (
                       <div
-                        className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 bg-white border border-[var(--color-border)] rounded-block"
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 bg-card border border-[var(--color-border)] rounded-block"
                       >
                         <button
                           type="button"

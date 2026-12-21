@@ -84,7 +84,7 @@ const NoteBlock: React.FC<{
                     onBlur();
                 }}
                 onFocus={onFocus}
-                className="w-full min-h-[100px] bg-white rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
+                className="w-full min-h-[100px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
                 placeholder={placeholder}
             />
         </div>
@@ -387,7 +387,7 @@ const HabitDetail: React.FC<Props> = ({
                     <button
                         aria-label={taskMode ? "Back to tasks" : "Back to habits"}
                         onClick={onBack}
-                        className="w-11 h-11 bg-white rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center"
+                        className="w-11 h-11 bg-card rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center"
                     >
                         <ChevronLeft size={18} className="text-cozy-text" />
                     </button>
@@ -518,7 +518,7 @@ const HabitDetail: React.FC<Props> = ({
                                         } as React.CSSProperties}
                                     >
                                         <div className="max-w-md mx-auto pointer-events-auto">
-                                            <div className="flex items-center gap-1 p-1.5 bg-white rounded-block border border-[var(--color-border)] overflow-x-auto justify-center">
+                                            <div className="flex items-center gap-1 p-1.5 bg-card rounded-block border border-[var(--color-border)] overflow-x-auto justify-center">
                                                 <button
                                                     aria-label="Bold"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('bold'); }}
@@ -605,14 +605,14 @@ const HabitDetail: React.FC<Props> = ({
                                         <div className="h-[240px] w-full">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <BarChart data={chartData} margin={{ top: 45, right: 10, left: 0, bottom: 20 }}>
-                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
                                                     {(() => {
 
                                                         if (goalValue && goalValue > 0) {
                                                             return (
                                                                 <ReferenceLine
                                                                     y={goalValue}
-                                                                    stroke="#94A3B8"
+                                                                    stroke="var(--color-text-muted)"
                                                                     strokeDasharray="4 4"
                                                                     strokeWidth={1.5}
                                                                 />
@@ -632,8 +632,8 @@ const HabitDetail: React.FC<Props> = ({
                                                             const dateStr = formatDateStringForDisplay(dateValue, 'en-US', { day: 'numeric', month: 'short' });
                                                             return (
                                                                 <g transform={`translate(${x},${y})`}>
-                                                                    <text x={0} y={15} textAnchor="middle" fill="#1E293B" fontSize={18} fontWeight={900}>{dayInitial}</text>
-                                                                    <text x={0} y={32} textAnchor="middle" fill="#94A3B8" fontSize={10} fontWeight={500}>{dateStr}</text>
+                                                                    <text x={0} y={15} textAnchor="middle" fill="var(--color-text)" fontSize={18} fontWeight={900}>{dayInitial}</text>
+                                                                    <text x={0} y={32} textAnchor="middle" fill="var(--color-text-muted)" fontSize={10} fontWeight={500}>{dateStr}</text>
                                                                 </g>
                                                             );
                                                         }}
@@ -643,7 +643,7 @@ const HabitDetail: React.FC<Props> = ({
                                                         return max * 1.2;
                                                     }]} />
                                                     <Tooltip
-                                                        cursor={{ fill: '#F8FAFC', radius: 8 }}
+                                                        cursor={{ fill: 'var(--color-surface-selected)', radius: 8 }}
                                                         content={({ active, payload }) => {
                                                             if (active && payload && payload.length) {
                                                                 return (
@@ -675,7 +675,7 @@ const HabitDetail: React.FC<Props> = ({
                                                                             x={0}
                                                                             y={-12}
                                                                             textAnchor="middle"
-                                                                            fill="#1E293B"
+                                                                            fill="var(--color-text)"
                                                                             fontSize={14}
                                                                             fontWeight={999}
                                                                         >
@@ -737,12 +737,12 @@ const HabitDetail: React.FC<Props> = ({
                                                 return (
                                                     <div
                                                         key={i}
-                                                        className={`aspect-square rounded-lg flex flex-col items-center justify-center relative border transition-colors
-                                                            ${day.isCurrentMonth ? 'bg-slate-50/50 border-slate-100' : 'opacity-20 border-transparent'}
+                                                        className={`calendar-day aspect-square rounded-lg flex flex-col items-center justify-center relative border transition-colors
+                                                            ${day.isCurrentMonth ? 'bg-slate-50/50 border-slate-100' : 'calendar-adjacent border-transparent'}
                                                           `}
-                                                        style={val > 0 ? { backgroundColor: category?.color || '#3B82F6', borderColor: category?.color || '#3B82F6' } : {}}
+                                                        style={val > 0 ? { '--day-color': category?.color || 'var(--color-fragment)', borderColor: 'var(--day-color)', backgroundColor: 'var(--calendar-fill)' } as React.CSSProperties : undefined}
                                                     >
-                                                        <span className={`text-[10px] font-bold mb-0.5 ${val > 0 ? 'text-white/80' : 'text-slate-400'}`}>
+                                                        <span className={`text-[10px] font-bold mb-0.5 ${val > 0 ? 'text-white' : 'text-slate-400'}`}>
                                                             {day.dayOfMonth}
                                                         </span>
                                                         {val > 0 && (

@@ -149,7 +149,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
 
       {/* Hero Stats */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-white p-4 rounded-block text-cozy-text border border-[var(--color-border)] flex flex-col justify-between">
+        <div className="bg-card p-4 rounded-block text-cozy-text border border-[var(--color-border)] flex flex-col justify-between">
           <div className="flex items-center gap-2 mb-1">
             <Award size={16} className="text-blue-500" />
             <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Total Frags</span>
@@ -157,7 +157,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
           <p className="text-4xl font-semibold tabular-nums">{stats.totalFragments}</p>
         </div>
         {hasMoneyHabits ? (
-          <div className="bg-white p-4 rounded-block text-cozy-text border border-[var(--color-border)] flex flex-col justify-between">
+          <div className="bg-card p-4 rounded-block text-cozy-text border border-[var(--color-border)] flex flex-col justify-between">
             <div className="flex items-center gap-2 mb-1">
               <DollarSign size={16} className="text-emerald-600" />
               <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Total Earned</span>
@@ -172,7 +172,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
         <div className="surface-panel">
           <Calendar size={20} className="text-blue-400 mb-2" />
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Weekly</p>
-          <p className="text-xl font-semibold text-cozy-text tabular-nums">{stats.weekFragments} <span className="text-xs font-semibold text-blue-500/40">frags</span></p>
+          <p className="text-xl font-semibold text-cozy-text tabular-nums">{stats.weekFragments} <span className="text-xs font-semibold text-blue-500">frags</span></p>
           {hasMoneyHabits && (
             <p className="text-lg font-semibold text-emerald-500 tabular-nums mt-1">${stats.weekMoney}</p>
           )}
@@ -180,7 +180,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
         <div className="surface-panel">
           <Calendar size={20} className="text-blue-400 mb-2" />
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Monthly</p>
-          <p className="text-xl font-semibold text-cozy-text tabular-nums">{stats.monthFragments} <span className="text-xs font-semibold text-blue-500/40">frags</span></p>
+          <p className="text-xl font-semibold text-cozy-text tabular-nums">{stats.monthFragments} <span className="text-xs font-semibold text-blue-500">frags</span></p>
           {hasMoneyHabits && (
             <p className="text-lg font-semibold text-emerald-500 tabular-nums mt-1">${stats.monthMoney}</p>
           )}
@@ -195,12 +195,12 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
             Fragments Collected
           </h3>
           <div className="flex items-center gap-3 bg-slate-50 p-1 px-2 rounded-xl">
-            <button aria-label="Previous week" onClick={() => setWeekOffset(prev => prev - 1)} className="p-1 hover:bg-white rounded-lg text-slate-400 transition-colors active:scale-95"><ChevronLeft size={16} /></button>
+            <button aria-label="Previous week" onClick={() => setWeekOffset(prev => prev - 1)} className="p-1 hover:bg-card rounded-lg text-slate-400 transition-colors active:scale-95"><ChevronLeft size={16} /></button>
             <div className="text-center min-w-[100px]">
               <h4 className="font-semibold text-slate-800 text-[10px] uppercase tracking-wider leading-none mb-0.5">{stats.weekRange}</h4>
               <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide leading-none">{stats.weekFragmentsTotal} total</span>
             </div>
-            <button aria-label="Next week" onClick={() => setWeekOffset(prev => prev + 1)} className="p-1 hover:bg-white rounded-lg text-slate-400 transition-colors active:scale-95"><ChevronRight size={16} /></button>
+            <button aria-label="Next week" onClick={() => setWeekOffset(prev => prev + 1)} className="p-1 hover:bg-card rounded-lg text-slate-400 transition-colors active:scale-95"><ChevronRight size={16} /></button>
           </div>
         </div>
         <div className="h-56 w-full relative">
@@ -218,14 +218,15 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
                   const dateStr = formatDateStringForDisplay(dateValue, 'en-US', { day: 'numeric', month: 'short' });
                   return (
                     <g transform={`translate(${x},${y})`}>
-                      <text x={0} y={15} textAnchor="middle" fill="#1E293B" fontSize={16} fontWeight={900}>{dayInitial}</text>
-                      <text x={0} y={30} textAnchor="middle" fill="#94A3B8" fontSize={9} fontWeight={500}>{dateStr}</text>
+                      <text x={0} y={15} textAnchor="middle" fill="var(--color-text)" fontSize={16} fontWeight={900}>{dayInitial}</text>
+                      <text x={0} y={30} textAnchor="middle" fill="var(--color-text-muted)" fontSize={9} fontWeight={500}>{dateStr}</text>
                     </g>
                   );
                 }}
               />
               <Tooltip
                 cursor={{ fill: 'rgba(59, 130, 246, 0.1)', radius: 16 }}
+                itemStyle={{ color: 'var(--color-text)' }}
                 contentStyle={{ borderRadius: 'var(--radius-block)', border: '1px solid var(--color-border)', boxShadow: 'none', backgroundColor: 'var(--color-card)', fontWeight: 600 }}
               />
               {categories.map((cat, idx) => (
@@ -258,7 +259,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
               <Bar
                 dataKey="Uncategorized"
                 stackId="a"
-                fill="#E2E8F0"
+                fill="var(--color-border)"
                 barSize={24}
                 isAnimationActive={false}
                 shape={(props: any) => {
@@ -301,9 +302,10 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
-                <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fontSize: 11, fontWeight: 900, fill: '#CBD5E1' }} />
+                <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fontSize: 11, fontWeight: 900, fill: 'var(--color-text-muted)' }} />
                 <Tooltip
                   cursor={{ fill: 'rgba(16, 185, 129, 0.1)', radius: 16 }}
+                  itemStyle={{ color: 'var(--color-text)' }}
                   contentStyle={{ borderRadius: 'var(--radius-block)', border: '1px solid var(--color-border)', boxShadow: 'none', backgroundColor: 'var(--color-card)', fontWeight: 600 }}
                   formatter={(value: number) => [`$${value}`, 'Money']}
                 />

@@ -30,7 +30,7 @@ export default function TimerPlayer({ item, elapsed, running, disabled, onToggle
         onDragEnd={(_, { offset }) => {
           if (Math.abs(offset.x) >= 80 && Math.abs(offset.x) > Math.abs(offset.y) * 1.5) onDismiss();
         }}
-        className="relative flex h-14 items-center gap-2 border-t border-[var(--color-border)] bg-white px-3 touch-pan-y"
+        className="relative flex h-14 items-center gap-2 border-t border-[var(--color-border)] bg-card px-3 touch-pan-y"
       >
         <span aria-hidden="true" className="flex w-8 shrink-0 justify-center text-slate-600">{getIconById(item.icon)}</span>
         <div className="min-w-0 flex-1">

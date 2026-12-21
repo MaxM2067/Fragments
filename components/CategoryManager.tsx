@@ -77,7 +77,7 @@ export default function CategoryManager({ title, categories, setCategories }: {
               onChange={e => setNewCatName(e.target.value)}
               aria-label="New category name"
               placeholder="New category..."
-              className="flex-1 min-w-0 bg-white px-3 py-3 rounded-block text-sm outline-none border border-[var(--color-border)] focus:border-emerald-600 font-semibold"
+              className="flex-1 min-w-0 bg-card px-3 py-3 rounded-block text-sm outline-none border border-[var(--color-border)] focus:border-emerald-600 font-semibold"
             />
             <button
               aria-label="Add category"

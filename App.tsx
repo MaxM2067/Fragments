@@ -25,6 +25,20 @@ const HabitDetail = lazy(() => import('./components/HabitDetail'));
 type SelectedTimer = { kind: 'habit'; id: string } | { kind: 'task'; id: string; dueDate: string };
 
 const App: React.FC = () => {
+  const [darkTheme, setDarkTheme] = useState(() => document.documentElement.dataset.theme === 'dark');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = darkTheme ? 'dark' : 'light';
+    const chromeColor = getComputedStyle(root).getPropertyValue('--color-workspace').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor);
+  }, [darkTheme]);
+
+  const changeTheme = (enabled: boolean) => {
+    setDarkTheme(enabled);
+    try { localStorage.setItem('fragments_theme', enabled ? 'dark' : 'light'); }
+    catch { /* The selection still applies for this session. */ }
+  };
+
   const [view, setView] = useState<ViewState>('habits');
   const [habits, setHabits] = useState<Habit[]>([]);
   const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
@@ -615,6 +629,7 @@ const App: React.FC = () => {
       case 'settings':
         return (
           <Settings
+            darkTheme={darkTheme} setDarkTheme={changeTheme}
             showFrequentHabits={showFrequentHabits}
             setShowFrequentHabits={setShowFrequentHabits}
             taskCategories={taskCategories}

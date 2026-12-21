@@ -32,7 +32,7 @@ const ClockField: React.FC<{ label: string; value: string; onChange: (value: str
         // Keep partial input editable; form validation blocks saving until HH:mm is complete.
         if (is24HourTime(next)) onChange(next);
       }}
-      className="min-h-11 w-full min-w-0 rounded-block border border-[var(--color-border)] bg-white px-3 py-2 text-sm font-semibold tabular-nums"
+      className="min-h-11 w-full min-w-0 rounded-block border border-[var(--color-border)] bg-card px-3 py-2 text-sm font-semibold tabular-nums"
     />
   </label>;
 };

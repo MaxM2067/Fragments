@@ -10,10 +10,18 @@
     <link rel="icon" type="image/png" href="/icon-512.png">
     <link rel="apple-touch-icon" href="/icon-512.png">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#6366F1">
+    <meta name="theme-color" content="#f2f5f3">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Fragments">
+
+    <script>
+        try {
+            if (localStorage.getItem('fragments_theme') === 'dark') {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        } catch { /* Use the default appearance when storage is unavailable. */ }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,8 +31,8 @@
     <style>
         body {
             font-family: var(--font-family-main);
-            background-color: #FBFCFE;
-            color: #1E293B;
+            background-color: var(--color-workspace);
+            color: var(--color-text);
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -42,7 +50,7 @@
         }
 
         ::-webkit-scrollbar-thumb {
-            background: #E5E1DA;
+            background: var(--color-border);
             border-radius: 10px;
         }
 

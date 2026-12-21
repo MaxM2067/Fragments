@@ -14,6 +14,8 @@ interface Props {
   setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
   userTimezone: string;
   setUserTimezone: (tz: string) => void;
+  darkTheme: boolean;
+  setDarkTheme: (enabled: boolean) => void;
   showFrequentHabits: boolean;
   setShowFrequentHabits: (show: boolean) => void;
   userWeekStart: 'monday' | 'sunday';
@@ -24,7 +26,7 @@ interface Props {
   onIntervalVoicePreview: () => void;
 }
 
-const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
+const Settings: React.FC<Props> = ({ darkTheme, setDarkTheme, showFrequentHabits, setShowFrequentHabits, taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
   const [currentTime, setCurrentTime] = useState(() => getTimeInTimezone(userTimezone));
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -95,6 +97,11 @@ const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, 
       <h2 className="text-xl font-semibold tracking-tight">Settings</h2>
 
       <label className="surface-panel flex items-center justify-between gap-3 cursor-pointer">
+        <span className="text-sm font-semibold">Dark theme</span>
+        <input type="checkbox" role="switch" className="h-5 w-5 accent-emerald-700"
+          checked={darkTheme} onChange={event => setDarkTheme(event.target.checked)} />
+      </label>
+      <label className="surface-panel flex items-center justify-between gap-3 cursor-pointer">
         <span>
           <span className="block text-sm font-semibold">Show F tab in Habits</span>
           <span className="text-xs text-slate-500">Rank habits by active days in the last 7 days.</span>
@@ -125,7 +132,7 @@ const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, 
               </div>
               <button
                 onClick={() => setUserTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone)}
-                className="text-[10px] font-semibold bg-white px-3 py-1.5 rounded-block border border-emerald-100 hover:bg-emerald-50 transition-colors shrink-0"
+                className="text-[10px] font-semibold bg-card px-3 py-1.5 rounded-block border border-emerald-100 hover:bg-emerald-50 transition-colors shrink-0"
                 title="Detect automatically"
               >
                 Auto-Detect
@@ -137,7 +144,7 @@ const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, 
                 aria-label="Timezone"
                 value={userTimezone}
                 onChange={(e) => setUserTimezone(e.target.value)}
-                className="w-full bg-white px-4 py-3 rounded-block text-sm outline-none border border-[var(--color-border)] focus:border-emerald-600 font-semibold appearance-none cursor-pointer pr-10"
+                className="w-full bg-card px-4 py-3 rounded-block text-sm outline-none border border-[var(--color-border)] focus:border-emerald-600 font-semibold appearance-none cursor-pointer pr-10"
               >
                 <option value="UTC">(UTC) Coordinated Universal Time</option>
                 {Intl.supportedValuesOf('timeZone')
@@ -200,7 +207,7 @@ const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, 
             <button
               onClick={handleExportBackup}
               disabled={isExporting || isImporting}
-              className="bg-white border border-emerald-100 text-emerald-700 px-4 py-3 rounded-block font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-card border border-emerald-100 text-emerald-700 px-4 py-3 rounded-block font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download size={16} strokeWidth={3} />
               {isExporting ? 'Exporting...' : 'Export JSON'}
@@ -208,7 +215,7 @@ const Settings: React.FC<Props> = ({ showFrequentHabits, setShowFrequentHabits, 
             <button
               onClick={handleImportClick}
               disabled={isImporting || isExporting}
-              className="bg-white border border-emerald-100 text-emerald-700 px-4 py-3 rounded-block font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-card border border-emerald-100 text-emerald-700 px-4 py-3 rounded-block font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Upload size={16} strokeWidth={3} />
               {isImporting ? 'Importing...' : 'Import JSON'}

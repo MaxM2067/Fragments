@@ -18,7 +18,7 @@ const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave,
     <label className="block space-y-2 text-sm font-semibold">Date
       <input aria-label="Task date" type="date" required value={schedule.startDate}
         onChange={e => setSchedule({ ...schedule, startDate: e.target.value })}
-        className="block min-h-11 w-full min-w-0 rounded-block border border-[var(--color-border)] bg-white px-3 py-2" />
+        className="block min-h-11 w-full min-w-0 rounded-block border border-[var(--color-border)] bg-card px-3 py-2" />
     </label>
     <TaskTimeFields schedule={schedule} onChange={setSchedule} />
     <div className="segmented-control flex" aria-label="Task repetition">
@@ -27,7 +27,7 @@ const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave,
     </div>
     {repeating && <>
       <label className="block space-y-2 text-sm font-semibold">Repeat
-        <select aria-label="Repeat frequency" value={schedule.repeat} onChange={e => { const repeat = e.target.value as TaskSchedule['repeat']; setSchedule({ ...schedule, repeat }); setLastRepeat(repeat); }} className="block min-h-11 w-full rounded-block border border-[var(--color-border)] bg-white px-3 py-2">
+        <select aria-label="Repeat frequency" value={schedule.repeat} onChange={e => { const repeat = e.target.value as TaskSchedule['repeat']; setSchedule({ ...schedule, repeat }); setLastRepeat(repeat); }} className="block min-h-11 w-full rounded-block border border-[var(--color-border)] bg-card px-3 py-2">
           <option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="custom">Custom weekdays</option>
         </select>
       </label>
@@ -37,7 +37,7 @@ const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave,
         <legend className="mb-2 text-xs font-semibold text-slate-500">Repeat on</legend>
         <div className="grid grid-cols-7 gap-1">{days.map(day => <button key={day} type="button" aria-label={['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][day]} aria-pressed={schedule.weekdays.includes(day)}
           onClick={() => setSchedule({ ...schedule, weekdays: schedule.weekdays.includes(day) ? (schedule.weekdays.length > 1 ? schedule.weekdays.filter(d => d !== day) : schedule.weekdays) : [...schedule.weekdays, day] })}
-          className={`min-h-11 rounded-block border text-[10px] font-semibold active:scale-95 ${schedule.weekdays.includes(day) ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white border-[var(--color-border)] text-slate-500'}`}>{names[day]}</button>)}</div>
+          className={`min-h-11 rounded-block border text-[10px] font-semibold active:scale-95 ${schedule.weekdays.includes(day) ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-card border-[var(--color-border)] text-slate-500'}`}>{names[day]}</button>)}</div>
       </fieldset>}
     </>}
   </section>;

@@ -577,3 +577,59 @@
     color: var(--color-text-muted);
     text-decoration: line-through;
 }
+
+.calendar-adjacent { opacity: 0.6; }
+:root {
+    --color-ring-track: rgba(0, 0, 0, 0.06);
+}
+/* Resolve the category color on the cell where --day-color is defined. */
+.calendar-day { --calendar-fill: var(--day-color); }
+[data-theme="dark"] .calendar-day {
+    --calendar-fill: color-mix(in srgb, var(--day-color) 35%, var(--color-card));
+}
+[data-theme="dark"] .calendar-adjacent { opacity: 1; }
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-workspace: #171d1c;
+    --color-card: #202826;
+    --tone-inset: 37 46 44;
+    --tone-raised: 45 55 52;
+    --tone-line: 62 75 70;
+    --tone-strong-line: 101 120 112;
+    --tone-ink: 231 237 233;
+    --tone-secondary: 207 218 211;
+    --tone-muted: 174 189 180;
+    --tone-green: 148 216 177;
+    --tone-amber: 239 198 131;
+    --tone-blue: 154 196 236;
+    --tone-rose: 239 171 178;
+    --tone-green-surface: 38 57 47;
+    --tone-green-selected: 48 70 57;
+    --tone-green-line: 79 112 92;
+    --tone-green-solid: 46 106 78;
+    --tone-amber-surface: 59 49 34;
+    --tone-amber-line: 126 104 69;
+    --tone-amber-solid: 128 87 39;
+    --tone-rose-surface: 59 43 46;
+    --tone-rose-selected: 76 50 54;
+    --tone-rose-line: 115 78 82;
+    --tone-tooltip: 49 62 56;
+    --tone-solid-neutral: 65 79 73;
+    --color-text: rgb(var(--tone-ink));
+    --color-text-muted: rgb(var(--tone-muted));
+    --color-border: rgb(var(--tone-line));
+    --color-text-completed: rgb(var(--tone-green));
+    --color-primary-dark: rgb(var(--tone-green));
+    --color-fragment: rgb(var(--tone-blue));
+    --color-accent: rgb(var(--tone-amber));
+    --color-accent-dark: rgb(var(--tone-amber));
+    --color-surface-selected: rgb(var(--tone-green-selected));
+    --color-surface-completed: rgb(var(--tone-green-surface));
+    --color-border-completed: rgb(var(--tone-green-line));
+    --color-ring-track: rgb(var(--tone-strong-line));
+}
+
+.habit-stack-main { background: var(--color-card); }
+[data-theme="dark"] input::placeholder { color: var(--color-text-muted); }
+[data-theme="dark"] input[type="checkbox"] { accent-color: var(--color-primary-dark); }

@@ -80,7 +80,7 @@ const CircularProgress: React.FC<{
               key={i}
               d={`M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`}
               fill="none"
-              stroke={filled ? `url(#${gradId})` : 'rgba(0,0,0,0.06)'}
+              stroke={filled ? `url(#${gradId})` : 'var(--color-ring-track)'}
               strokeWidth={stroke}
               strokeLinecap="round"
             />
@@ -100,7 +100,7 @@ const CircularProgress: React.FC<{
           <stop offset="100%" stopColor="var(--color-progress-end)" />
         </linearGradient>
       </defs>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(0,0,0,0.06)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-ring-track)" strokeWidth={stroke} />
       <circle
         cx={size / 2} cy={size / 2} r={r} fill="none"
         stroke={`url(#${gradId})`}
@@ -380,7 +380,7 @@ const HabitCard: React.FC<Props> = ({
             )}
             {isDayCounter ? (
               <div
-                className={`w-11 h-11 rounded-full flex flex-col items-center justify-center relative z-10 border ${isDayCounterGoalReached ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}
+                className={`w-11 h-11 rounded-full flex flex-col items-center justify-center relative z-10 border ${isDayCounterGoalReached ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-card text-slate-700 border-slate-200'}`}
               >
                 <span className="text-[18px] font-black leading-none -mb-0.5">{daysElapsed}</span>
                 <span className={`text-[10px] font-bold ${isDayCounterGoalReached ? 'text-emerald-100' : 'text-slate-400'}`}>days</span>
@@ -407,7 +407,7 @@ const HabitCard: React.FC<Props> = ({
                     onClick={handleIncrement}
                     className={`w-11 h-11 rounded-block flex items-center justify-center transition-colors duration-100 active:scale-95 relative z-10 border ${isActuallyCompleted
                       ? 'bg-emerald-500 text-white border-emerald-600'
-                      : 'bg-white text-emerald-500 border-emerald-100'
+                      : 'bg-card text-emerald-500 border-emerald-100'
                       }`}
                   >
                     {isMoneyGoal ? (
