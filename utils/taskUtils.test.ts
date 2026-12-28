@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Task, TaskRecords } from '../types';
-import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, taskRecordsToLogs, compareTaskTimes, compareTaskDates, getTaskTimeLabel, is24HourTime, formatTaskTimeInput, getTaskPeriodRange, getTaskPeriodEntry, getNextTaskOccurrence } from './taskUtils.ts';
+import { nextTaskDate, getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, syncTaskTimer, taskRecordsToLogs, compareTaskTimes, compareTaskDates, getTaskTimeLabel, is24HourTime, formatTaskTimeInput, getTaskPeriodRange, getTaskPeriodEntry, getNextTaskOccurrence } from './taskUtils.ts';
 
 const task = (repeat: Task['schedule']['repeat'] = 'none', startDate = '2026-12-16'): Task => ({
   id: 'task-one', name: 'Test task', categoryId: '', icon: 'check', repetition: 'daily',
@@ -241,4 +241,34 @@ test('All chronology uses next recurring occurrence rather than the schedule sta
   const entries = Object.fromEntries([repeating, once].map(t => [t.id, getTaskPeriodEntry(t, records, null, '2026-12-16')!]));
   assert.equal(entries[repeating.id].progress.dueDate, '2027-01-15');
   assert.ok(compareTaskDates(once, repeating, entries) < 0);
+});
+
+
+test('task timer continues past its goal regardless of Keep in list setting', () => {
+  const today = '2026-12-16';
+  const startedAt = 1000000;
+  for (const keepInListWhenDone of [false, true]) {
+    const t = { ...task(), goalFormat: 'min' as const, goal: 15, keepInListWhenDone };
+    const starting = { ...emptyOccurrence(t, today), timerStartedAt: startedAt };
+    const before = syncTaskTimer(t, starting, today, startedAt + 899000, 7200);
+    assert.equal(before.completed, false);
+    const atGoal = syncTaskTimer(t, before, today, startedAt + 900000, 7200);
+    assert.equal(atGoal.completed, true);
+    assert.equal(atGoal.completedOn, today);
+    assert.equal(atGoal.timerStartedAt, startedAt);
+    // First callback may arrive late after the screen was locked or page was reloaded.
+    const afterSleep = syncTaskTimer(t, starting, today, startedAt + 1140000, 7200);
+    assert.equal(afterSleep.elapsedTime, 1140);
+    assert.equal(afterSleep.completed, true);
+    assert.equal(afterSleep.timerStartedAt, startedAt);
+    const later = syncTaskTimer(t, afterSleep, today, startedAt + 3240000, 7200);
+    assert.equal(later.elapsedTime, 3240);
+    assert.equal(later.completions, 3);
+    assert.equal(later.timerStartedAt, startedAt);
+    assert.equal(syncTaskTimer(t, later, today, startedAt + 3240000, 7200), later);
+    const capped = syncTaskTimer(t, later, today, startedAt + 8000000, 7200);
+    assert.equal(capped.elapsedTime, 7200);
+    assert.equal(capped.timerStartedAt, undefined);
+    assert.equal(syncTaskTimer(t, capped, today, startedAt + 9000000, 7200), capped);
+  }
 });

@@ -1,5 +1,5 @@
 import type { DailyLog, DailyProgress, Habit } from '../types';
-import { addCalendarDays } from './taskUtils';
+import { addCalendarDays } from './taskUtils.ts';
 
 export function hasHabitActivity(progress?: DailyProgress): boolean {
   return !!progress && !progress.skipped && (progress.completed || progress.completions > 0 ||
@@ -8,7 +8,7 @@ export function hasHabitActivity(progress?: DailyProgress): boolean {
 
 export function getRecentHabitUsage(logs: Record<string, DailyLog>, today: string) {
   const usage = new Map<string, { days: number; latest: string }>();
-  for (let offset = 1; offset < 7; offset++) {
+  for (let offset = 0; offset < 7; offset++) {
     const date = addCalendarDays(today, -offset);
     for (const [id, progress] of Object.entries(logs[date]?.progress ?? {})) {
       if (!hasHabitActivity(progress)) continue;
@@ -18,13 +18,17 @@ export function getRecentHabitUsage(logs: Record<string, DailyLog>, today: strin
     }
   }
 
-  // Today's activity can be held at its previous value during the completion undo delay.
-  return (habit: Habit, activeToday = hasHabitActivity(logs[today]?.progress[habit.id])) => {
+  return (habit: Habit) => {
     if (habit.habitType === 'day_counter') return { days: 0, latest: '' };
-    const previous = usage.get(habit.id);
-    return {
-      days: (previous?.days ?? 0) + Number(activeToday),
-      latest: activeToday ? today : previous?.latest ?? '',
-    };
+    return usage.get(habit.id) ?? { days: 0, latest: '' };
   };
+}
+
+/** Rank by the seven finished calendar days; live check-ins never move cards. */
+export function rankHabitsByUsage(habits: Habit[], logs: Record<string, DailyLog>, today: string): Habit[] {
+  const getUsage = getRecentHabitUsage(logs, addCalendarDays(today, -1));
+  return habits
+    .map(habit => ({ habit, ...getUsage(habit) }))
+    .sort((a, b) => b.days - a.days || b.latest.localeCompare(a.latest))
+    .map(entry => entry.habit);
 }

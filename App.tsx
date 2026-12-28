@@ -572,7 +572,7 @@ const App: React.FC = () => {
     const progress = selectedTimer.kind === 'task' ? occurrence : currentLog.progress[id];
     const running = selectedTimer.kind === 'task' ? !!occurrence?.timerStartedAt : activeHabitIds.has(id);
     return <TimerPlayer item={item} running={running} elapsed={progress?.elapsedTime ?? 0}
-      disabled={!running && (selectedTimer.kind === 'habit' ? audioStatuses[id] === 'preparing' : !!occurrence?.completed && !item.keepInListWhenDone)}
+      disabled={!running && selectedTimer.kind === 'habit' && audioStatuses[id] === 'preparing'}
       onToggle={() => selectedTimer.kind === 'task' ? toggleTaskTimer(id, selectedTimer.dueDate) : toggleTimer(id)}
       onDismiss={() => setSelectedTimer(null)} />;
   };

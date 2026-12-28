@@ -144,6 +144,20 @@ export const taskProgressAtTime = (task: Task, progress: TaskOccurrence, elapsed
   return { ...progress, elapsedTime, stepsCompleted: multi ? steps : 0, completions: cycles * (task.rewardValue || 1), completed: cycles > 0 };
 };
 
+/** Reconcile a running timer with wall-clock time, including after the browser sleeps. */
+export const syncTaskTimer = (task: Task, progress: TaskOccurrence, today: string, now: number, maxDuration: number): TaskOccurrence => {
+  if (!progress.timerStartedAt) return progress;
+  const elapsed = Math.min(Math.max(0, Math.floor((now - progress.timerStartedAt) / 1000)), maxDuration);
+  const updated = taskProgressAtTime(task, progress, elapsed);
+  updated.updatedOn = today;
+  updated.completedOn = updated.completed ? progress.completedOn || today : undefined;
+  // Reaching the goal changes completion status, not timer playback.
+  if (elapsed >= maxDuration || (progress.completedOn && progress.completedOn < today)) updated.timerStartedAt = undefined;
+  return updated.elapsedTime === progress.elapsedTime && updated.timerStartedAt === progress.timerStartedAt &&
+    updated.completed === progress.completed && updated.completedOn === progress.completedOn &&
+    updated.completions === progress.completions && updated.stepsCompleted === progress.stepsCompleted ? progress : updated;
+};
+
 export const changeTaskProgress = (task: Task, progress: TaskOccurrence, delta: 1 | -1): TaskOccurrence => {
   if (task.goalFormat === 'min') {
     const seconds = (task.stepType === 'multiple' ? task.stepValue || 1 : task.goal || task.oneTimeValue || 1) * 60;

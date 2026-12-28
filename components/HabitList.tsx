@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Habit, DailyLog, Category, DailyProgress } from '../types';
-import { getRecentHabitUsage, hasHabitActivity } from '../utils/frequentHabits';
+import { getRecentHabitUsage, rankHabitsByUsage } from '../utils/frequentHabits';
 import HabitGroup from './HabitGroup';
 import HeaderDashboard from './HeaderDashboard';
 import { LayoutGrid, Clock, Filter, Gem, DollarSign } from 'lucide-react';
@@ -53,7 +53,7 @@ const HabitList: React.FC<Props> = ({
   const filterCategoryId = !showFrequentHabits && selectedFilter === 'frequent' ? 'all' : selectedFilter;
   const isFrequent = filterCategoryId === 'frequent';
   const [swipedHabitId, setSwipedHabitId] = useState<string | null>(null);
-  const [recentlyCompleted, setRecentlyCompleted] = useState<Map<string, boolean>>(new Map());
+  const [recentlyCompleted, setRecentlyCompleted] = useState<Set<string>>(new Set());
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set(['Done Today'])); // Done Today collapsed by default
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const prevProgressRef = React.useRef(todayProgress);
@@ -126,16 +126,15 @@ const HabitList: React.FC<Props> = ({
 
     if (newlyDone.length > 0) {
       newlyDone.forEach(h => {
-        const wasActive = hasHabitActivity(prevProgressRef.current[h.id]);
         setRecentlyCompleted(prev => {
-          const next = new Map(prev);
-          next.set(h.id, wasActive);
+          const next = new Set(prev);
+          next.add(h.id);
           return next;
         });
 
         setTimeout(() => {
           setRecentlyCompleted(prev => {
-            const next = new Map(prev);
+            const next = new Set(prev);
             next.delete(h.id);
             return next;
           });
@@ -147,9 +146,11 @@ const HabitList: React.FC<Props> = ({
   }, [todayProgress, habits]);
 
   const getUsage = useMemo(() => getRecentHabitUsage(logs, today), [logs, today]);
+  // Rank by finished days only so check-ins never move cards within a group.
+  const rankedHabits = useMemo(() => rankHabitsByUsage(habits, logs, today), [habits, logs, today]);
 
   const filteredHabits = useMemo(() => {
-    let result = habits;
+    let result = rankedHabits;
     if (filterCategoryId === 'daily-minimum') {
       result = result.filter(h => h.dailyMinimum);
     } else if (!isFrequent && filterCategoryId !== 'all') {
@@ -158,7 +159,7 @@ const HabitList: React.FC<Props> = ({
     // Filter out skipped habits for today
     result = result.filter(h => !todayProgress[h.id]?.skipped);
     return result;
-  }, [habits, filterCategoryId, todayProgress, isFrequent]);
+  }, [rankedHabits, filterCategoryId, todayProgress, isFrequent]);
 
   const groupedHabits = useMemo(() => {
     const groups: { title: string; habits: Habit[] }[] = [];
@@ -167,23 +168,12 @@ const HabitList: React.FC<Props> = ({
     const getIsDone = (h: Habit) => (todayProgress[h.id]?.completions || 0) > 0 || todayProgress[h.id]?.completed;
     const getWasDone = (h: Habit) => (prevProgressRef.current[h.id]?.completions || 0) > 0 || prevProgressRef.current[h.id]?.completed;
 
-    const ranked = filteredHabits.map(habit => {
-      let activeToday: boolean | undefined;
-      if (!isFrequent && !habit.keepInListWhenDone && getIsDone(habit)) {
-        activeToday = recentlyCompleted.get(habit.id);
-        if (activeToday === undefined && !getWasDone(habit)) {
-          activeToday = hasHabitActivity(prevProgressRef.current[habit.id]);
-        }
-      }
-      return { habit, ...getUsage(habit, activeToday) };
-    }).sort((a, b) => b.days - a.days || b.latest.localeCompare(a.latest));
-
     if (isFrequent) {
-      const frequent = ranked.filter(entry => entry.days > 0).map(entry => entry.habit);
+      const frequent = filteredHabits.filter(habit => getUsage(habit).days > 0);
       return frequent.length ? [{ title: 'Frequently used', habits: frequent }] : [];
     }
 
-    const filteredAndSplit = ranked.map(entry => entry.habit).filter(h => {
+    const filteredAndSplit = filteredHabits.filter(h => {
       const isDone = getIsDone(h);
       const wasDone = getWasDone(h);
       const isJustDone = isDone && !wasDone;

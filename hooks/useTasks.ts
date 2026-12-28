@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Task, TaskOccurrence, TaskRecords } from '../types';
-import { getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime } from '../utils/taskUtils';
+import { getTaskOccurrence, emptyOccurrence, changeTaskProgress, taskProgressAtTime, syncTaskTimer } from '../utils/taskUtils';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 import { TIMER_MAX_DURATION_SECONDS } from '../constants';
 
@@ -30,15 +30,11 @@ export const useTasks = (today: string) => {
   useEffect(() => {
     if (!loaded || !hasRunningTimer) return;
     const sync = () => setRecords((prev: TaskRecords) => {
+      const now = Date.now();
       let next = prev;
       for (const task of tasks) for (const p of (Object.values(prev[task.id] || {}) as TaskOccurrence[])) {
-        if (!p.timerStartedAt) continue;
-        const elapsed = Math.min(Math.max(0, Math.floor((Date.now() - p.timerStartedAt) / 1000)), TIMER_MAX_DURATION_SECONDS);
-        const updated = taskProgressAtTime(task, p, elapsed);
-        updated.updatedOn = today;
-        updated.completedOn = updated.completed ? p.completedOn || today : undefined;
-        if (elapsed >= TIMER_MAX_DURATION_SECONDS || (p.completedOn && p.completedOn < today) || (updated.completed && !task.keepInListWhenDone)) updated.timerStartedAt = undefined;
-        if (updated.elapsedTime === p.elapsedTime && updated.timerStartedAt === p.timerStartedAt) continue;
+        const updated = syncTaskTimer(task, p, today, now, TIMER_MAX_DURATION_SECONDS);
+        if (updated === p) continue;
         if (next === prev) next = { ...prev };
         next[task.id] = { ...next[task.id], [p.dueDate]: updated };
       }
@@ -46,8 +42,16 @@ export const useTasks = (today: string) => {
     });
     sync();
     const interval = setInterval(sync, 1000);
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') sync(); };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('focus', sync);
-    return () => { clearInterval(interval); window.removeEventListener('focus', sync); };
+    window.addEventListener('pageshow', sync);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', sync);
+      window.removeEventListener('pageshow', sync);
+    };
   }, [loaded, tasks, today, hasRunningTimer]);
 
   const mutate = (id: string, dueDate: string | undefined, change: (task: Task, p: TaskOccurrence) => TaskOccurrence) => {
