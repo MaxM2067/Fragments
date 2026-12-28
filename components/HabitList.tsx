@@ -4,7 +4,7 @@ import { Habit, DailyLog, Category, DailyProgress } from '../types';
 import { getRecentHabitUsage, rankHabitsByUsage } from '../utils/frequentHabits';
 import HabitGroup from './HabitGroup';
 import HeaderDashboard from './HeaderDashboard';
-import { LayoutGrid, Clock, Filter, Gem, DollarSign } from 'lucide-react';
+import { LayoutGrid, Clock, Filter, Gem, Zap } from 'lucide-react';
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from '../utils/storage';
 import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
@@ -310,19 +310,20 @@ const HabitList: React.FC<Props> = ({
             aria-pressed={isFrequent}
             aria-label="Frequently used habits"
             title="Frequently used habits"
-            className="habit-filter-button active:scale-95"
+            className="habit-filter-button flex items-center justify-center active:scale-95"
           >
-            F
+            <Zap size={16} aria-hidden="true" />
           </button>
         )}
 
         <button
           onClick={() => setFilterCategoryId('daily-minimum')}
           aria-pressed={filterCategoryId === 'daily-minimum'}
-          className="habit-filter-button flex items-center gap-1 active:scale-95"
+          aria-label="Daily minimum habits"
+          title="Daily minimum habits"
+          className="habit-filter-button flex items-center justify-center active:scale-95"
         >
-          <Gem size={14} fill={filterCategoryId === 'daily-minimum' ? "currentColor" : "none"} />
-          Daily Min
+          <Gem size={16} aria-hidden="true" fill={filterCategoryId === 'daily-minimum' ? "currentColor" : "none"} />
         </button>
 
         {categories.map(cat => (

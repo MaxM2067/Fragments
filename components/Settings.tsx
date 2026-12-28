@@ -103,7 +103,7 @@ const Settings: React.FC<Props> = ({ darkTheme, setDarkTheme, showFrequentHabits
       </label>
       <label className="surface-panel flex items-center justify-between gap-3 cursor-pointer">
         <span>
-          <span className="block text-sm font-semibold">Show F tab in Habits</span>
+          <span className="block text-sm font-semibold">Show Frequently used tab in Habits</span>
           <span className="text-xs text-slate-500">Rank habits by active days in the last 7 days.</span>
         </span>
         <input type="checkbox" className="h-5 w-5 accent-emerald-700" checked={showFrequentHabits}

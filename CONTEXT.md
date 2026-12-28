@@ -193,7 +193,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 - The latest Play selects the player. A strong horizontal swipe in either direction or the Hide button dismisses it while timing continues. Selection lives in app memory across screens and screen locks. A fresh launch starts with the player hidden, independently of persisted timer progress.
 
 ## Frequently used habits
-- The optional F filter follows All in Habits and is visible by default. Settings controls its visibility. F lists habits with recorded progress today or in the previous six calendar days in the app timezone. Each active day counts once. For stable ordering in all habit lists, ranking uses the previous seven completed calendar days (excluding today): more active days rank first, then more recent activity, then original habit order. The ranking updates on calendar-day rollover in the app timezone, not on check-ins, partial progress, timers or undo. F membership still uses today and the previous six days. Today's skipped habits and passive day counters are excluded from F. The existing 3-second transfer to Done Today and Keep in list preference remain unchanged.
+- The Habits filters are ordered All, Frequently used (lightning icon), Daily Minimum (gem icon), then categories. Both icon-only filters have accessible labels and titles. The optional Frequently used filter is visible by default; Settings controls its visibility. It lists habits with recorded progress today or in the previous six calendar days in the app timezone. Each active day counts once. For stable ordering in all habit lists, ranking uses the previous seven completed calendar days (excluding today): more active days rank first, then more recent activity, then original habit order. The ranking updates on calendar-day rollover in the app timezone, not on check-ins, partial progress, timers or undo. Frequently used membership still uses today and the previous six days. Today's skipped habits and passive day counters are excluded from Frequently used. The existing 3-second transfer to Done Today and Keep in list preference remain unchanged.
 
 ## Fractional habit rewards
 - Habit Frag Value accepts tenths. Each habit carries its own remainder across dates. Daily progress stores earned tenths alongside whole fragments credited on that date. Legacy records contain whole fragments only. A completed cycle still counts toward Daily Minimum even before a whole fragment is earned.
@@ -201,6 +201,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 
 ## Daily notes
 - Tasks and habits share the journal editor. Opening today's field previews the owner's template. Only edits with content create a stored day. Clearing a day removes it from storage, and an empty historical field disappears on blur.
+- The Notes toolbar highlight command toggles selected text: fully marked selections lose their highlight, mixed/unmarked selections gain it. Partial unmarking preserves adjacent highlights and other inline formatting; the selection remains active for a second press. Applies to both Habit and Task notes.
 - Startup cleanup and backup import remove empty rich text and dated entries identical to the owner's current template. Legacy undated text, checked items and embedded media are preserved.
 
 ## Appearance
@@ -209,3 +210,13 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 
 ## Detail header actions
 - Notes and Stats share the list's completion, undo and timer controls. A habit action updates today in the app timezone. Task details retain the occurrence date selected in the list, including future and overdue occurrences. Yesterday's task history stays read-only, and passive day counters keep their reset action.
+
+## Mobile note caret visibility
+- The shared Habit/Task Notes editor tracks the visual viewport and the selection endpoint. When the on-screen keyboard opens, it waits for viewport resizing to settle (180 ms) and, if the caret is close to or below the lower portion of the visible area, smoothly scrolls it toward the middle between the sticky header and formatting toolbar. Carets already comfortably visible stay in place.
+- While typing or repositioning the caret, auto-scroll only intervenes near a visible edge, with a 400 ms cooldown between scrolls. Viewport scrolling by itself does not re-center the caret; a finger drag cancels pending corrections. The keyboard-only extra scroll space lets the last note line reach the middle without moving the selection or altering saved HTML. Reduced-motion preferences disable smooth scrolling.
+- Validation: `node --experimental-strip-types --test utils/noteCaretScroll.test.ts` checks the scroll geometry; native mobile keyboard behavior requires device verification.
+
+## Note editing undo
+- The shared Habit/Task Notes toolbar has Undo as its first button. Up to five recent changes are kept in memory for each mounted daily note, including text edits, deletions, paste and rich-text commands. Consecutive typing/backspaces at the same caret are grouped (700 ms pause or 2 s maximum per batch); moving the caret, formatting and discrete edits start separate steps. The button is disabled when there is nothing to undo. Undo restores HTML and selection, uses normal autosave and does not deliberately blur the editor. The history is not persisted across screen unmount/reload; Redo is not implemented. Ctrl/Cmd+Z uses the same history.
+- Toolbar controls retain 44px touch targets; the seven buttons fit typical phone widths and can scroll horizontally from the left on narrower screens.
+- Validation: `node --experimental-strip-types --test utils/noteUndo.test.ts`.

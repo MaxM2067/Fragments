@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Highlighter, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Highlighter, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw, Undo2 } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -12,6 +12,8 @@ import {
 import { hasNoteContent, readNotes } from '../utils/notes';
 import { bindChecklist } from '../utils/noteChecklist';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
+import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
+import { useNoteUndo, NoteUndoController } from '../hooks/useNoteUndo';
 import { getHabitIntervalDuration, formatTimerDuration } from '../utils/intervalTimer';
 import {
     BarChart,
@@ -46,11 +48,12 @@ const NoteBlock: React.FC<{
     content: string;
     label: string;
     onChange: (date: string, newContent: string) => void;
-    onFocus: () => void;
+    onFocus: (controller: NoteUndoController) => void;
     onBlur: () => void;
+    onUndoChange: (canUndo: boolean) => void;
     placeholder?: string;
-}> = ({ date, content, label, onChange, onFocus, onBlur, placeholder = "Write your thoughts here..." }) => {
-    const blockRef = useRef<HTMLDivElement>(null);
+}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, placeholder = "Write your thoughts here..." }) => {
+    const { editorRef: blockRef, controller, sync, record, breakGroup } = useNoteUndo(onUndoChange);
 
     useEffect(() => {
         if (blockRef.current) return bindChecklist(blockRef.current);
@@ -60,6 +63,9 @@ const NoteBlock: React.FC<{
     useEffect(() => {
         if (blockRef.current && document.activeElement !== blockRef.current && blockRef.current.innerHTML !== content) {
             blockRef.current.innerHTML = content;
+            sync();
+        } else if (blockRef.current && !blockRef.current.innerHTML && !content && document.activeElement !== blockRef.current) {
+            sync();
         }
     }, [content]);
 
@@ -78,13 +84,18 @@ const NoteBlock: React.FC<{
                 contentEditable
                 suppressContentEditableWarning
                 onInput={(e) => {
+                    record();
                     onChange(date, e.currentTarget.innerHTML);
                 }}
                 onBlur={(e) => {
-                    if (e.currentTarget.innerHTML !== content) e.currentTarget.innerHTML = content;
+                    breakGroup();
+                    if (e.currentTarget.innerHTML !== content) {
+                        e.currentTarget.innerHTML = content;
+                        sync();
+                    }
                     onBlur();
                 }}
-                onFocus={onFocus}
+                onFocus={() => onFocus(controller)}
                 className="w-full min-h-[100px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
                 placeholder={placeholder}
             />
@@ -148,50 +159,28 @@ const HabitDetail: React.FC<Props> = ({
         return { year: now.getFullYear(), month: now.getMonth() + 1 };
     });
 
-    const [keyboardHeight, setKeyboardHeight] = useState(0);
-    const [isFocused, setIsFocused] = useState(false);
-    const focusTimeoutRef = useRef<number | null>(null);
-
-    useEffect(() => {
-        if (!window.visualViewport) return;
-
-        const updateOffset = () => {
-            const viewport = window.visualViewport!;
-            // Calculate how much the bottom of the visual viewport is offset from the bottom of the layout viewport
-            // This accounts for both the keyboard height and the scroll position of the viewport
-            const offset = window.innerHeight - (viewport.height + viewport.offsetTop);
-
-            // Only apply if the offset is significant or positive
-            setKeyboardHeight(offset > 50 ? offset : 0);
-        };
-
-        window.visualViewport.addEventListener('resize', updateOffset);
-        window.visualViewport.addEventListener('scroll', updateOffset);
-        updateOffset();
-
-        return () => {
-            window.visualViewport?.removeEventListener('resize', updateOffset);
-            window.visualViewport?.removeEventListener('scroll', updateOffset);
-        };
-    }, []);
-
-    const handleFocus = () => {
-        if (focusTimeoutRef.current) clearTimeout(focusTimeoutRef.current);
-        setIsFocused(true);
-    };
-
-    const handleBlur = () => {
-        // Delay blur to allow toolbar interaction
-        focusTimeoutRef.current = window.setTimeout(() => {
-            setIsFocused(false);
-        }, 100);
-    };
+    const { notesRef, headerRef, toolbarRef, keyboardHeight, scrollSpace, isFocused, handleFocus, handleBlur } = useNoteKeyboard(activeTab === 'notes');
 
     // --- Notes Logic ---
     const [allNotes, setAllNotes] = useState<Record<string, string>>({});
     const [notesLoaded, setNotesLoaded] = useState(false);
 
     const [editingDate, setEditingDate] = useState<string | null>(null);
+    const activeUndo = useRef<NoteUndoController | null>(null);
+    const [canUndo, setCanUndo] = useState(false);
+
+    const focusNote = (controller: NoteUndoController, date: string | null = null) => {
+        activeUndo.current = controller;
+        setCanUndo(controller.canUndo());
+        setEditingDate(date);
+        handleFocus();
+    };
+    const blurNote = () => {
+        activeUndo.current = null;
+        setCanUndo(false);
+        setEditingDate(null);
+        handleBlur();
+    };
 
     // Scroll to top on mount
     useEffect(() => {
@@ -216,7 +205,7 @@ const HabitDetail: React.FC<Props> = ({
     }, [habit.id]);
 
     const handleNoteCommand = (command: RichTextCommand) => {
-        applyRichTextCommand(command);
+        activeUndo.current?.runCommand(() => applyRichTextCommand(command));
     };
 
     const handleNoteChange = (date: string, newContent: string) => {
@@ -384,7 +373,7 @@ const HabitDetail: React.FC<Props> = ({
     return (
         <div className="habit-detail flex flex-col select-none pb-6">
             {/* Sticky Header — Matches HabitForm style */}
-            <div className="screen-header detail-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
+            <div ref={headerRef} className="screen-header detail-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
                 <div className="header-identity flex items-center gap-2 min-w-0 flex-1">
                     <button
                         aria-label={taskMode ? "Back to tasks" : "Back to habits"}
@@ -460,6 +449,7 @@ const HabitDetail: React.FC<Props> = ({
                     {activeTab === 'notes' ? (
                         <div
                             key="notes"
+                            ref={notesRef}
                         >
                             <div className="px-0.5 pt-4">
                                 {notesLoaded && <div className="space-y-2">
@@ -470,8 +460,9 @@ const HabitDetail: React.FC<Props> = ({
                                         label="Today's Notes"
                                         content={allNotes[today] ?? habit.notesTemplate ?? ''}
                                         onChange={handleNoteChange}
-                                        onFocus={handleFocus}
-                                        onBlur={handleBlur}
+                                        onFocus={focusNote}
+                                        onBlur={blurNote}
+                                        onUndoChange={setCanUndo}
                                         placeholder="Add a fragment of your day..."
                                     />
 
@@ -490,8 +481,9 @@ const HabitDetail: React.FC<Props> = ({
                                                 )}
                                                 content={allNotes[date] || ''}
                                                 onChange={handleNoteChange}
-                                                onFocus={() => { setEditingDate(date); handleFocus(); }}
-                                                onBlur={() => { setEditingDate(null); handleBlur(); }}
+                                                onFocus={controller => focusNote(controller, date)}
+                                                onBlur={blurNote}
+                                                onUndoChange={setCanUndo}
                                             />
                                         ))
                                     }
@@ -503,17 +495,21 @@ const HabitDetail: React.FC<Props> = ({
                                             label="Older Notes"
                                             content={allNotes.legacy || ''}
                                             onChange={handleNoteChange}
-                                            onFocus={() => { setEditingDate('legacy'); handleFocus(); }}
-                                            onBlur={() => { setEditingDate(null); handleBlur(); }}
+                                            onFocus={controller => focusNote(controller, 'legacy')}
+                                            onBlur={blurNote}
+                                            onUndoChange={setCanUndo}
                                         />
                                     )}
                                 </div>}
                             </div>
 
+                            {scrollSpace > 0 && <div aria-hidden="true" style={{ height: scrollSpace }} />}
+
                             {/* Sticky Toolbar */}
 
                                 {isFocused && (
                                     <div
+                                        ref={toolbarRef}
                                         className="note-format-toolbar fixed bottom-0 left-0 right-0 z-[100] px-3 pt-2 pointer-events-none"
                                         style={{
                                             paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)',
@@ -521,11 +517,21 @@ const HabitDetail: React.FC<Props> = ({
                                         } as React.CSSProperties}
                                     >
                                         <div className="max-w-md mx-auto pointer-events-auto">
-                                            <div className="flex items-center gap-1 p-1.5 bg-card rounded-block border border-[var(--color-border)] overflow-x-auto justify-center">
+                                            <div className="flex items-center gap-0.5 p-1 bg-card rounded-block border border-[var(--color-border)] overflow-x-auto">
+                                                <button
+                                                    aria-label="Undo last edit"
+                                                    title="Undo last edit"
+                                                    disabled={!canUndo}
+                                                    onMouseDown={e => e.preventDefault()}
+                                                    onClick={() => activeUndo.current?.undo()}
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                >
+                                                    <Undo2 size={22} strokeWidth={2.5} />
+                                                </button>
                                                 <button
                                                     aria-label="Bold"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('bold'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <Bold size={22} strokeWidth={3} />
                                                 </button>
@@ -533,35 +539,35 @@ const HabitDetail: React.FC<Props> = ({
                                                     aria-label="Highlight"
                                                     title="Highlight"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('highlight'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <Highlighter size={22} />
                                                 </button>
                                                 <button
                                                     aria-label="Italic"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('italic'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <Italic size={22} strokeWidth={3} />
                                                 </button>
                                                 <button
                                                     aria-label="Bulleted list"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertUnorderedList'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <ListIcon size={22} strokeWidth={3} />
                                                 </button>
                                                 <button
                                                     aria-label="Numbered list"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertOrderedList'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <ListOrdered size={22} strokeWidth={3} />
                                                 </button>
                                                 <button
                                                     aria-label="Checklist"
                                                     onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertChecklist'); }}
-                                                    className="p-3 hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
                                                 >
                                                     <ListChecks size={22} strokeWidth={3} />
                                                 </button>
