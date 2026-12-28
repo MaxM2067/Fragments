@@ -32,16 +32,23 @@ test('empty note creates an expanded toggle with editable title, body, and a fol
     equal(hasNoteContent(editor.innerHTML), true);
     equal(!!get('.note-toggle').nextElementSibling, true);
 });
-test('typing the heading clears its placeholder; Enter enters the body; a blank Enter exits', () => {
+test('Enter after a title creates a sibling toggle, and Enter on the empty title exits', () => {
+    const first = get('.note-toggle');
     const title = get('.note-toggle-title');
     title.textContent = 'Details';
     select(title.firstChild!, 7);
     input();
     equal(title.dataset.empty, 'false');
     equal(beforeInput('insertParagraph'), false);
-    equal(get('.note-toggle-body').contains(selection.focusNode), true);
+    const next = first.nextElementSibling as HTMLElement;
+    equal(next.matches('.note-toggle'), true);
+    equal(next.parentElement, first.parentElement);
+    equal(next.querySelector('.note-toggle-title')!.contains(selection.focusNode), true);
+    equal(first.querySelector('.note-toggle-body')!.textContent, '');
+    equal(editor.querySelectorAll('.note-toggle').length, 2);
     equal(beforeInput('insertParagraph'), false);
-    equal(get('.note-toggle').contains(selection.focusNode), false);
+    equal(editor.querySelectorAll('.note-toggle').length, 1);
+    equal(first.contains(selection.focusNode), false);
 });
 test('collapse keeps text and is saved/reopened after HTML round-trip', () => {
     const body = get('.note-toggle-body');
@@ -108,6 +115,83 @@ test('Backspace at the start of an otherwise empty heading removes its empty tog
     applyRichTextCommand('insertToggle');
     equal(beforeInput('deleteContentBackward'), false);
     equal(editor.querySelector('.note-toggle'), null);
+});
+
+test('Enter in the middle of a formatted title splits only the title, preserving its body', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const first = get('.note-toggle');
+    const title = get('.note-toggle-title');
+    const body = get('.note-toggle-body');
+    title.innerHTML = '<b>First Second</b>';
+    body.innerHTML = '<div>Keep this text</div>';
+    get('.note-toggle-trigger').click();
+    select(title.querySelector('b')!.firstChild!, 6);
+    equal(beforeInput('insertParagraph'), false);
+    const next = first.nextElementSibling as HTMLElement;
+    equal(title.innerHTML, '<b>First </b>');
+    equal(next.querySelector('.note-toggle-title')!.innerHTML, '<b>Second</b>');
+    equal(body.hidden, true);
+    equal(body.textContent, 'Keep this text');
+    equal(next.querySelector('.note-toggle-body')!.textContent, '');
+    equal(next.querySelector('.note-toggle-title')!.contains(selection.focusNode), true);
+});
+test('Enter from the browser-normalized heading boundary creates a sibling, not a grid child', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const first = get('.note-toggle');
+    const heading = get('.note-toggle-heading');
+    get('.note-toggle-title').textContent = 'Heading';
+    select(heading, heading.childNodes.length);
+    equal(beforeInput('insertLineBreak'), false);
+    equal(heading.children.length, 2);
+    equal(first.nextElementSibling?.matches('.note-toggle'), true);
+});
+test('an empty heading with existing hidden body is not discarded on Enter', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const first = get('.note-toggle');
+    get('.note-toggle-body').textContent = 'Do not delete';
+    get('.note-toggle-trigger').click();
+    select(get('.note-toggle-title'), 0);
+    equal(beforeInput('insertParagraph'), false);
+    equal(first.querySelector('.note-toggle-body')!.textContent, 'Do not delete');
+    equal(first.nextElementSibling?.matches('.note-toggle'), true);
+});
+test('Enter after a nested title creates another toggle at the same nested level', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const body = get('.note-toggle-body');
+    select(body.firstChild!, 0);
+    applyRichTextCommand('insertToggle');
+    const nested = body.querySelector<HTMLElement>('.note-toggle')!;
+    const title = nested.querySelector<HTMLElement>('.note-toggle-title')!;
+    title.textContent = 'Nested';
+    select(title.firstChild!, 6);
+    equal(beforeInput('insertParagraph'), false);
+    equal(nested.nextElementSibling?.matches('.note-toggle'), true);
+    equal(nested.nextElementSibling?.parentElement, body);
+});
+test('keyboard Enter uses the same beforeinput path and Undo restores the original toggle', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const title = get('.note-toggle-title');
+    title.textContent = 'One';
+    input();
+    select(title.firstChild!, 3);
+    const snapshot = captureNoteSnapshot(editor);
+    const history = new NoteUndoHistory(snapshot);
+    equal(editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })), false);
+    equal(editor.querySelectorAll('.note-toggle').length, 2);
+    history.record(captureNoteSnapshot(editor));
+    restoreNoteSnapshot(editor, history.undo()!);
+    equal(editor.innerHTML, snapshot.html);
+    equal(editor.querySelectorAll('.note-toggle').length, 1);
 });
 
 unbind();

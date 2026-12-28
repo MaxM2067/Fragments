@@ -668,16 +668,20 @@
     margin-block: 0.125rem;
 }
 .note-toggle-heading {
-    display: grid;
-    grid-template-columns: var(--note-toggle-indent) minmax(0, 1fr);
-    align-items: start;
+    /* Keep editable text in one full-width flow. A native line break must
+       never become a new item in the narrow disclosure-button column. */
+    position: relative;
+    padding-inline-start: var(--note-toggle-indent);
+    min-height: 44px;
 }
 .note-toggle-trigger {
     display: grid;
     place-items: center end;
     width: 44px;
     height: 44px;
-    margin-inline-start: calc(var(--note-toggle-indent) - 44px);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(var(--note-toggle-indent) - 44px);
     padding-inline-end: 8px;
     color: var(--color-text-muted);
     cursor: pointer;

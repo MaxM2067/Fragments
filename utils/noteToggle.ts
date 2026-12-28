@@ -1,4 +1,5 @@
 const toggleSelector = '.note-toggle';
+const headingSelector = '.note-toggle-heading';
 const titleSelector = '.note-toggle-title';
 const bodySelector = '.note-toggle-body';
 const triggerSelector = '.note-toggle-trigger';
@@ -14,6 +15,11 @@ function fieldOf(node: Node, editor: HTMLElement): HTMLElement {
     return editor;
 }
 
+function headingOf(node: Node, editor: HTMLElement): HTMLElement | null {
+    const heading = elementOf(node)?.closest<HTMLElement>(headingSelector);
+    return heading && editor.contains(heading) ? heading : null;
+}
+
 function blankLine() {
     const line = document.createElement('div');
     line.append(document.createElement('br'));
@@ -22,8 +28,9 @@ function blankLine() {
 
 function emptyLine(node: Node) {
     return !node.textContent?.replace(/[\s\u200b-\u200d\ufeff]/gu, '')
-        && !(node instanceof Element && (node.matches('img, video, audio, svg, canvas, input, ul, ol, .note-toggle')
-            || node.querySelector('img, video, audio, svg, canvas, input, ul, ol, .note-toggle')));
+        && !(node instanceof Element && node.matches('img, video, audio, svg, canvas, input, ul, ol, .note-toggle'))
+        && !((node instanceof Element || node instanceof DocumentFragment)
+            && node.querySelector('img, video, audio, svg, canvas, input, ul, ol, .note-toggle'));
 }
 
 function directChild(root: Node, node: Node): Node | null {
@@ -88,6 +95,14 @@ export function insertNoteToggle(range: Range, editor: HTMLElement): boolean {
     const tail = tailRange.extractContents();
     if (prefix && emptyLine(prefix)) root.removeChild(prefix);
 
+    const { toggle, title } = createNoteToggle(selected);
+    root.append(toggle, tail);
+    ensureFollowingLine(toggle);
+    placeCaret(title);
+    return true;
+}
+
+function createNoteToggle(content?: DocumentFragment) {
     const toggle = document.createElement('div');
     toggle.className = 'note-toggle';
     const heading = document.createElement('div');
@@ -101,16 +116,64 @@ export function insertNoteToggle(range: Range, editor: HTMLElement): boolean {
     title.dataset.empty = 'true';
     const body = document.createElement('div');
     body.className = 'note-toggle-body';
-    body.append(selected.hasChildNodes() ? selected : blankLine());
+    body.append(content?.hasChildNodes() ? content : blankLine());
     heading.append(trigger, title);
     toggle.append(heading, body);
-    root.append(toggle, tail);
-    if (!toggle.nextSibling || (toggle.nextSibling.nodeType === Node.TEXT_NODE && !toggle.nextSibling.textContent)) {
-        toggle.after(blankLine());
-    }
     setExpanded(toggle, true);
-    placeCaret(title);
-    return true;
+    return { toggle, title, body };
+}
+
+function followingNode(toggle: HTMLElement): Node | null {
+    let next = toggle.nextSibling;
+    while (next?.nodeType === Node.TEXT_NODE && !next.textContent) next = next.nextSibling;
+    return next;
+}
+
+function ensureFollowingLine(toggle: HTMLElement) {
+    if (!followingNode(toggle)) toggle.after(blankLine());
+}
+
+/** Enter in a title behaves like Enter in a normal list item. */
+function continueNoteToggle(heading: HTMLElement, range: Range, editor: HTMLElement) {
+    const toggle = heading.parentElement;
+    const title = heading.querySelector<HTMLElement>(`:scope > ${titleSelector}`);
+    const body = toggle?.querySelector<HTMLElement>(`:scope > ${bodySelector}`);
+    if (!toggle?.matches(toggleSelector) || !title || !body) return;
+
+    if (emptyLine(title) && emptyLine(body)) {
+        // A second Enter on an empty item ends the list, instead of making
+        // an unlimited series of empty toggles. Never discard a populated body.
+        const next = followingNode(toggle);
+        if (next instanceof HTMLElement && emptyLine(next)) {
+            toggle.remove();
+            placeCaret(next);
+        } else {
+            const line = blankLine();
+            toggle.replaceWith(line);
+            placeCaret(line);
+        }
+        notify(editor);
+        return;
+    }
+
+    // Mobile browsers sometimes normalize a caret at the end of an editable
+    // title to its parent heading. Clamp that boundary back into the title.
+    if (!title.contains(range.startContainer) || !title.contains(range.endContainer)) {
+        range.selectNodeContents(title);
+        range.collapse(false);
+    }
+    range.deleteContents();
+    range.collapse(true);
+    range.setEnd(title, title.childNodes.length);
+    const tail = range.extractContents();
+    if (emptyLine(title)) title.replaceChildren(document.createElement('br'));
+
+    const next = createNoteToggle();
+    if (!emptyLine(tail)) next.title.replaceChildren(tail);
+    toggle.after(next.toggle);
+    ensureFollowingLine(next.toggle);
+    placeCaret(next.title);
+    notify(editor);
 }
 
 function atEdge(field: Node, range: Range, start: boolean) {
@@ -165,6 +228,13 @@ export function bindNoteToggles(editor: HTMLElement) {
         if (!selection?.rangeCount) return;
         const range = selection.getRangeAt(0);
         if (!editor.contains(range.commonAncestorContainer) || !editor.querySelector(toggleSelector)) return;
+        const enter = ['insertParagraph', 'insertLineBreak'].includes(event.inputType);
+        const heading = headingOf(range.startContainer, editor);
+        if (enter && heading && heading === headingOf(range.endContainer, editor)) {
+            event.preventDefault();
+            continueNoteToggle(heading, range, editor);
+            return;
+        }
         const field = fieldOf(range.startContainer, editor);
         const end = fieldOf(range.endContainer, editor);
         // Do not let native editing merge a partial toggle into surrounding text.
@@ -189,14 +259,7 @@ export function bindNoteToggles(editor: HTMLElement) {
         const title = toggle.querySelector<HTMLElement>(`:scope > .note-toggle-heading > ${titleSelector}`);
         const body = toggle.querySelector<HTMLElement>(`:scope > ${bodySelector}`);
         if (!title || !body) return;
-        const enter = ['insertParagraph', 'insertLineBreak'].includes(event.inputType);
-        if (field === title && enter) {
-            event.preventDefault();
-            const wasHidden = body.hidden;
-            setExpanded(toggle, true);
-            placeBodyCaret(body);
-            if (wasHidden) notify(editor);
-        } else if (range.collapsed && field === title && event.inputType === 'deleteContentBackward' && atEdge(title, range, true)) {
+        if (range.collapsed && field === title && event.inputType === 'deleteContentBackward' && atEdge(title, range, true)) {
             event.preventDefault();
             if (emptyLine(title) && emptyLine(body)) {
                 const line = blankLine();
@@ -226,6 +289,19 @@ export function bindNoteToggles(editor: HTMLElement) {
             }
         }
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+        if (event.defaultPrevented || !event.cancelable || event.isComposing || event.key !== 'Enter') return;
+        if (event.target instanceof Element && event.target.closest(triggerSelector)) return;
+        const selection = window.getSelection();
+        if (!selection?.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        const heading = headingOf(range.startContainer, editor);
+        if (!heading || heading !== headingOf(range.endContainer, editor)) return;
+        event.preventDefault();
+        // Dispatch beforeinput so the same handler and Undo bookkeeping run
+        // for hardware keys and software keyboards that emit keydown.
+        editor.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertParagraph' }));
+    };
     const onInput = () => {
         // :has(br:only-child) also matches titles containing plain text and a BR.
         // Keep the placeholder state explicit instead of letting it cover typed text.
@@ -239,11 +315,13 @@ export function bindNoteToggles(editor: HTMLElement) {
     editor.addEventListener('mousedown', onMouseDown);
     editor.addEventListener('click', onClick);
     editor.addEventListener('beforeinput', onBeforeInput);
+    editor.addEventListener('keydown', onKeyDown);
     return () => {
         editor.removeEventListener('input', onInput);
         editor.removeEventListener('pointerdown', onPointerDown);
         editor.removeEventListener('mousedown', onMouseDown);
         editor.removeEventListener('click', onClick);
         editor.removeEventListener('beforeinput', onBeforeInput);
+        editor.removeEventListener('keydown', onKeyDown);
     };
 }
