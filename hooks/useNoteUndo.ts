@@ -7,7 +7,7 @@ export interface NoteUndoController {
     canUndo: () => boolean;
 }
 
-export function useNoteUndo(onChange: (canUndo: boolean) => void) {
+export function useNoteUndo(onChange: (canUndo: boolean) => void, enabled = true) {
     const history = useRef<NoteUndoHistory | null>(null);
     const pending = useRef<NoteEdit | undefined>(undefined);
     const editorRef = useRef<HTMLDivElement>(null);
@@ -44,6 +44,7 @@ export function useNoteUndo(onChange: (canUndo: boolean) => void) {
     };
 
     useEffect(() => {
+        if (!enabled) return;
         const editor = editorRef.current;
         if (!editor) return;
         const beforeInput = (event: InputEvent) => {
@@ -73,7 +74,7 @@ export function useNoteUndo(onChange: (canUndo: boolean) => void) {
             editor.removeEventListener('beforeinput', beforeInput);
             editor.removeEventListener('keydown', keyDown);
         };
-    }, []);
+    }, [enabled]);
 
     return {
         editorRef, controller,

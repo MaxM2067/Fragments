@@ -4,10 +4,13 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS } from '../constants';
 import IconPicker from './IconPicker';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, ListChecks, Trash2, Plus, ListCollapse } from 'lucide-react';
+import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Trash2, Plus } from 'lucide-react';
 import { bindChecklist } from '../utils/noteChecklist';
 import { bindNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
+import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
+import { useNoteUndo } from '../hooks/useNoteUndo';
+import NoteToolbar from './NoteToolbar';
 import { formatTimerDuration, getIntervalDuration } from '../utils/intervalTimer';
 
 interface Props {
@@ -69,8 +72,11 @@ const HabitForm: React.FC<Props> = ({
   const [dayCounterFragValue, setDayCounterFragValue] = useState(String(initialHabit?.dayCounterFragValue ?? 1));
   const [dayCounterFragEveryDays, setDayCounterFragEveryDays] = useState<number>(initialHabit?.dayCounterFragEveryDays || 1);
 
-  const templateRef = React.useRef<HTMLDivElement>(null);
-  const [isTemplateFocused, setIsTemplateFocused] = useState(false);
+  const [canUndoTemplate, setCanUndoTemplate] = useState(false);
+  const { notesRef, headerRef, toolbarRef, isFocused: isTemplateFocused, handleFocus, handleBlur } =
+    useNoteKeyboard(showNotesTemplate);
+  const { editorRef: templateRef, controller: templateUndo, sync: syncTemplate, record: recordTemplate, breakGroup } =
+    useNoteUndo(setCanUndoTemplate, showNotesTemplate);
 
   React.useEffect(() => {
     const editor = templateRef.current;
@@ -82,13 +88,15 @@ const HabitForm: React.FC<Props> = ({
 
   // Initialize template content once
   React.useEffect(() => {
-    if (templateRef.current && templateRef.current.innerHTML !== notesTemplate) {
-      templateRef.current.innerHTML = notesTemplate;
+    if (templateRef.current) {
+      if (templateRef.current.innerHTML !== notesTemplate) templateRef.current.innerHTML = notesTemplate;
+      syncTemplate();
     }
+    setCanUndoTemplate(false);
   }, [showNotesTemplate]);
 
   const handleTemplateCommand = (command: RichTextCommand) => {
-    applyRichTextCommand(command);
+    templateUndo.runCommand(() => applyRichTextCommand(command));
   };
 
   const mainHabitsCount = habits.filter(h => h.isMain && h.id !== initialHabit?.id).length;
@@ -156,9 +164,9 @@ const HabitForm: React.FC<Props> = ({
   const inputClass = "w-full bg-slate-50/50 px-4 py-3 rounded-block border border-slate-100 outline-none focus:border-emerald-600 transition-colors font-bold text-cozy-text";
 
   return (
-    <div className="habit-form flex flex-col relative">
+    <div ref={notesRef} className="habit-form note-editor-content flex flex-col relative">
       {/* Sticky Header — Fixed at the very top of the scroll container */}
-      <div className="screen-header form-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
+      <div ref={headerRef} className="screen-header form-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <button aria-label={taskMode ? "Back to tasks" : "Back to habits"} onClick={onCancel} type="button" className="w-11 h-11 bg-card rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
             <ChevronLeft size={18} className="text-cozy-text" />
@@ -300,77 +308,30 @@ const HabitForm: React.FC<Props> = ({
           </button>
 
             {showNotesTemplate && (
-              <div
-                className="overflow-hidden"
-              >
-                <div className="pt-2 space-y-2 relative">
-                  <div
-                    ref={templateRef}
-                    contentEditable
-                    suppressContentEditableWarning
-                    onInput={(e) => setNotesTemplate(e.currentTarget.innerHTML)}
-                    onFocus={() => setIsTemplateFocused(true)}
-                    onBlur={() => setTimeout(() => setIsTemplateFocused(false), 200)}
-                    className="w-full min-h-[120px] bg-card rounded-block px-4 py-3 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-indigo-300 transition-colors"
-                    placeholder="Write your template here... (e.g. Daily reflection: <br>1. <br>2.)"
-                  />
-
-                    {isTemplateFocused && (
-                      <div
-                        className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 bg-card border border-[var(--color-border)] rounded-block"
-                      >
-                        <button
-                          type="button"
-                          aria-label="Bold"
-                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('bold'); }}
-                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
-                        >
-                          <Bold size={16} strokeWidth={3} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Italic"
-                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('italic'); }}
-                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
-                        >
-                          <Italic size={16} strokeWidth={3} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Bulleted list"
-                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertUnorderedList'); }}
-                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
-                        >
-                          <ListIcon size={16} strokeWidth={3} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Numbered list"
-                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertOrderedList'); }}
-                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
-                        >
-                          <ListOrdered size={16} strokeWidth={3} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Checklist"
-                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertChecklist'); }}
-                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
-                        >
-                          <ListChecks size={16} strokeWidth={3} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Toggle section"
-                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertToggle'); }}
-                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
-                        >
-                          <ListCollapse size={16} strokeWidth={2.5} />
-                        </button>
-                      </div>
-                    )}
-
-                </div>
+              <div className="pt-2">
+                <div
+                  ref={templateRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  aria-label="Notes template"
+                  role="textbox"
+                  aria-multiline="true"
+                  onInput={event => {
+                    recordTemplate();
+                    setNotesTemplate(event.currentTarget.innerHTML);
+                  }}
+                  onFocus={() => {
+                    setCanUndoTemplate(templateUndo.canUndo());
+                    handleFocus();
+                  }}
+                  onBlur={event => {
+                    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+                    breakGroup();
+                    handleBlur();
+                  }}
+                  className="w-full min-h-[120px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
+                  placeholder="Write your template here... (e.g. Daily reflection: <br>1. <br>2.)"
+                />
               </div>
             )}
 
@@ -560,6 +521,9 @@ const HabitForm: React.FC<Props> = ({
           )}
         </div>
       </form>
+      <NoteToolbar rootRef={notesRef} toolbarRef={toolbarRef}
+        visible={showNotesTemplate && isTemplateFocused} canUndo={canUndoTemplate}
+        onUndo={templateUndo.undo} onCommand={handleTemplateCommand} />
       {isEditing && onDelete && (
         <section className="mt-6 border-t border-[var(--color-border)] pt-4 pb-6" aria-label={taskMode ? "Delete task" : "Delete habit"}>
           <button

@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Highlighter, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw, Undo2, ListCollapse, Search, X } from 'lucide-react';
+import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Calendar, Gem, RotateCcw, Search, X } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -16,6 +15,7 @@ import { bindChecklist } from '../utils/noteChecklist';
 import { bindNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
+import NoteToolbar from './NoteToolbar';
 import { useNoteUndo, NoteUndoController } from '../hooks/useNoteUndo';
 import { getHabitIntervalDuration, formatTimerDuration } from '../utils/intervalTimer';
 import {
@@ -609,81 +609,9 @@ const HabitDetail: React.FC<Props> = ({
                                 </div>}
                             </div>
 
-                            {/* Sticky Toolbar */}
-
-                                {isFocused && notesRef.current?.closest('.app-shell') && createPortal(
-                                    <div
-                                        ref={toolbarRef}
-                                        className="note-format-toolbar fixed left-0 right-0 z-[100] px-0.5 sm:px-3 pt-2 pointer-events-none"
-                                    >
-                                        <div className="max-w-md mx-auto pointer-events-auto">
-                                            <div className="flex items-center gap-0 py-0.5 bg-card rounded-block border border-[var(--color-border)] overflow-x-auto">
-                                                <button
-                                                    aria-label="Undo last edit"
-                                                    title="Undo last edit"
-                                                    disabled={!canUndo}
-                                                    onMouseDown={e => e.preventDefault()}
-                                                    onClick={() => activeUndo.current?.undo()}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <Undo2 size={22} strokeWidth={2.5} />
-                                                </button>
-                                                <button
-                                                    aria-label="Bold"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('bold'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <Bold size={22} strokeWidth={3} />
-                                                </button>
-                                                <button
-                                                    aria-label="Highlight"
-                                                    title="Highlight"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('highlight'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <Highlighter size={22} />
-                                                </button>
-                                                <button
-                                                    aria-label="Italic"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('italic'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <Italic size={22} strokeWidth={3} />
-                                                </button>
-                                                <button
-                                                    aria-label="Bulleted list"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertUnorderedList'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <ListIcon size={22} strokeWidth={3} />
-                                                </button>
-                                                <button
-                                                    aria-label="Numbered list"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertOrderedList'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <ListOrdered size={22} strokeWidth={3} />
-                                                </button>
-                                                <button
-                                                    aria-label="Checklist"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertChecklist'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <ListChecks size={22} strokeWidth={3} />
-                                                </button>
-                                                <button
-                                                    aria-label="Toggle section"
-                                                    title="Toggle section"
-                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertToggle'); }}
-                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
-                                                >
-                                                    <ListCollapse size={22} strokeWidth={2.5} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>,
-                                    notesRef.current.closest('.app-shell')!
-                                )}
+                            <NoteToolbar rootRef={notesRef} toolbarRef={toolbarRef}
+                                visible={isFocused} canUndo={canUndo}
+                                onUndo={() => activeUndo.current?.undo()} onCommand={handleNoteCommand} />
 
                         </div>
                     ) : (

@@ -663,13 +663,22 @@
 .detail-header > :last-child { margin-inline-start: auto; }
 
 /* Editable, collapsible journal sections. Only the triangle toggles visibility. */
-.note-toggle { margin-block: 0.125rem; }
-.note-toggle-heading { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+.note-toggle {
+    --note-toggle-indent: 1.5rem; /* Same text indent as bullets and numbers. */
+    margin-block: 0.125rem;
+}
+.note-toggle-heading {
+    display: grid;
+    grid-template-columns: var(--note-toggle-indent) minmax(0, 1fr);
+    align-items: start;
+}
 .note-toggle-trigger {
     display: grid;
-    place-items: center;
+    place-items: center end;
     width: 44px;
     height: 44px;
+    margin-inline-start: calc(var(--note-toggle-indent) - 44px);
+    padding-inline-end: 8px;
     color: var(--color-text-muted);
     cursor: pointer;
     border-radius: var(--radius-button);
@@ -684,7 +693,15 @@
     border-inline-start: 7px solid currentColor;
 }
 .note-toggle-trigger[aria-expanded="true"]::after { transform: rotate(90deg); }
-.note-toggle-title { min-width: 0; min-height: 44px; padding-block: 0.5rem; overflow-wrap: anywhere; }
+/* Center the first text line against the 44px disclosure target, even
+   when a long heading wraps to another line. */
+.note-toggle-title {
+    min-width: 0;
+    min-height: 44px;
+    padding-block: 0.625rem;
+    padding-block: max(0px, calc((44px - 1lh) / 2));
+    overflow-wrap: anywhere;
+}
 .note-toggle-title[data-empty="true"]::before {
     content: 'Toggle heading';
     color: var(--color-text-muted);
@@ -692,7 +709,7 @@
     position: absolute;
 }
 .note-toggle-title { position: relative; }
-.note-toggle-body { margin-inline-start: 44px; min-height: 1.5em; overflow-wrap: anywhere; }
+.note-toggle-body { margin-inline-start: var(--note-toggle-indent); min-height: 1.5em; overflow-wrap: anywhere; }
 .note-toggle-body[hidden] { display: none; }
 
 /* Search results use the CSS Highlight API, leaving note HTML untouched. */
