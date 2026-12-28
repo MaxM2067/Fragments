@@ -1,3 +1,4 @@
+import { CategoryLabel } from './CategoryLabel';
 
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, DailyProgress } from '../types';
@@ -8,6 +9,7 @@ import type { IntervalAudioStatus } from '../hooks/useIntervalSpeech';
 
 interface HabitGroupProps {
     title: string;
+    category?: Category;
     isFirst?: boolean;
     habits: Habit[];
     categories: Category[];
@@ -29,6 +31,7 @@ interface HabitGroupProps {
 
 const HabitGroup: React.FC<HabitGroupProps> = ({
     title,
+    category,
     isFirst,
     habits,
     categories,
@@ -47,7 +50,7 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
     isCollapsed,
     onToggleCollapse,
 }) => {
-    const isCollapsible = habits.length > 1 || title === 'Done Today';
+    const isCollapsible = habits.length > 1 || (!category && title === 'Done Today');
 
     const effectivelyExpanded = !isCollapsible || !isCollapsed;
 
@@ -62,7 +65,7 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
     return (
         <div className="habit-group-container">
             <div className="habit-group-header" style={{ marginTop: isFirst ? '0.1rem' : undefined }}>
-                <span className="habit-group-title">{title}</span>
+                <span className="habit-group-title">{category ? <CategoryLabel category={category} /> : title}</span>
                 <div className="habit-group-line" />
                 {isCollapsible && (
                     <button
@@ -125,7 +128,7 @@ const HabitGroup: React.FC<HabitGroupProps> = ({
                                     {React.cloneElement(getIconById(firstHabit.icon) as React.ReactElement, { size: 22 })}
                                 </div>
                                 <div className="habit-stack-info">
-                                    <div className="habit-stack-group-name">{title}</div>
+                                    <div className="habit-stack-group-name">{category ? <CategoryLabel category={category} /> : title}</div>
                                     <div className="habit-stack-summary truncate">{summaryText}</div>
                                 </div>
                             </div>

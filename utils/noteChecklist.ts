@@ -73,7 +73,7 @@ function removeEmptyItem(item: HTMLLIElement, list: HTMLElement, editor: HTMLEle
 export function bindChecklist(editor: HTMLElement) {
     function onBeforeInput(event: InputEvent) {
         const backward = event.inputType === 'deleteContentBackward';
-        if ((!backward && event.inputType !== 'insertParagraph') || !event.cancelable || event.isComposing) return;
+        if (event.defaultPrevented || (!backward && event.inputType !== 'insertParagraph') || !event.cancelable || event.isComposing) return;
         const selection = window.getSelection();
         if (!selection?.rangeCount) return;
         const range = selection.getRangeAt(0);

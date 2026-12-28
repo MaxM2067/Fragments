@@ -1,3 +1,4 @@
+import { categoryName } from './CategoryLabel';
 
 import React, { useMemo, useState } from 'react';
 import { Habit, DailyLog, Category, DailyProgress } from '../types';
@@ -44,7 +45,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
 
           if (habit) {
             const cat = categories.find(c => c.id === habit.categoryId);
-            const catName = cat ? cat.name : 'Uncategorized';
+            const catName = cat ? `cat:${cat.id}` : 'Uncategorized';
             categoryFragments[catName] = (categoryFragments[catName] || 0) + habitCompletions;
           } else {
             categoryFragments['Uncategorized'] = (categoryFragments['Uncategorized'] || 0) + habitCompletions;
@@ -232,7 +233,8 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
               {categories.map((cat, idx) => (
                 <Bar
                   key={cat.id}
-                  dataKey={cat.name}
+                  dataKey={`cat:${cat.id}`}
+                  name={categoryName(cat)}
                   stackId="a"
                   fill={cat.color}
                   barSize={24}
@@ -240,7 +242,7 @@ const Statistics: React.FC<Props> = ({ habits, logs, categories, userTimezone, u
                   shape={(props: any) => {
                     const { x, y, width, height, fill, payload, dataKey } = props;
                     if (height <= 0) return null;
-                    const stackKeys = [...categories.map(c => c.name), 'Uncategorized'];
+                    const stackKeys = [...categories.map(c => `cat:${c.id}`), 'Uncategorized'];
                     const currentIndex = stackKeys.indexOf(dataKey);
                     const isTop = stackKeys.slice(currentIndex + 1).every(key => !payload[key] || payload[key] === 0);
                     const r = 12;

@@ -1,6 +1,7 @@
 import { insertChecklist } from './noteChecklist';
+import { canApplyNoteCommand, insertNoteToggle } from './noteToggle';
 
-export type RichTextCommand = 'bold' | 'italic' | 'highlight' | 'insertUnorderedList' | 'insertOrderedList' | 'insertChecklist';
+export type RichTextCommand = 'bold' | 'italic' | 'highlight' | 'insertUnorderedList' | 'insertOrderedList' | 'insertChecklist' | 'insertToggle';
 
 const getCurrentRange = (): Range | null => {
     const selection = window.getSelection();
@@ -161,7 +162,13 @@ export const applyRichTextCommand = (command: RichTextCommand) => {
     if (!range) return;
     const node = range.commonAncestorContainer;
     const editor = (node instanceof Element ? node : node.parentElement)?.closest('[contenteditable="true"]');
-    if (!editor) return;
+    if (!(editor instanceof HTMLElement)) return;
+    if (command === 'insertToggle') {
+        if (!insertNoteToggle(range, editor)) return;
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+    }
+    if (!canApplyNoteCommand(range, editor, command.startsWith('insert'))) return;
 
     if (command === 'insertChecklist') {
         insertChecklist(range);

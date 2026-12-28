@@ -709,7 +709,7 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
+      <div className="app-footer fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
         <div className="max-w-md mx-auto pointer-events-auto">
           {player}
           <BottomNav currentView={view} setView={setView} resetEditing={() => { setEditingHabitId(null); setEditingTaskId(null); }} />

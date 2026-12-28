@@ -1,10 +1,12 @@
+import { CategoryLabel } from './CategoryLabel';
 
 import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS } from '../constants';
 import IconPicker from './IconPicker';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, ListChecks, Trash2, Plus } from 'lucide-react';
+import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Bold, Italic, List as ListIcon, ListOrdered, ListChecks, Trash2, Plus, ListCollapse } from 'lucide-react';
 import { bindChecklist } from '../utils/noteChecklist';
+import { bindNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { formatTimerDuration, getIntervalDuration } from '../utils/intervalTimer';
 
@@ -71,7 +73,11 @@ const HabitForm: React.FC<Props> = ({
   const [isTemplateFocused, setIsTemplateFocused] = useState(false);
 
   React.useEffect(() => {
-    if (templateRef.current) return bindChecklist(templateRef.current);
+    const editor = templateRef.current;
+    if (!editor) return;
+    const unbindToggle = bindNoteToggles(editor);
+    const unbindChecklist = bindChecklist(editor);
+    return () => { unbindToggle(); unbindChecklist(); };
   }, [showNotesTemplate]);
 
   // Initialize template content once
@@ -209,7 +215,7 @@ const HabitForm: React.FC<Props> = ({
                   className={`px-3 py-1.5 rounded-block text-[11px] font-semibold transition-colors border ${categoryId === cat.id
                     ? ' translate-y-[-1px]' : 'bg-card text-slate-400 border-slate-100'}`}
                   style={categoryId === cat.id ? { backgroundColor: `${cat.color}30`, borderColor: cat.color, color: 'var(--color-text)' } : {}}
-                >{cat.name}</button>
+                ><CategoryLabel category={cat} /></button>
               ))}
             </div>
           </div>
@@ -352,6 +358,14 @@ const HabitForm: React.FC<Props> = ({
                           className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
                         >
                           <ListChecks size={16} strokeWidth={3} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Toggle section"
+                          onMouseDown={(e) => { e.preventDefault(); handleTemplateCommand('insertToggle'); }}
+                          className="p-2 hover:bg-slate-50 rounded-lg text-slate-700 transition-colors"
+                        >
+                          <ListCollapse size={16} strokeWidth={2.5} />
                         </button>
                       </div>
                     )}

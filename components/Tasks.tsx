@@ -1,3 +1,4 @@
+import { CategoryLabel, categoryName } from './CategoryLabel';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Clock, LayoutGrid, ListTodo, RotateCw } from 'lucide-react';
 import type { Category, Task, TaskRecords, TaskPeriod, TaskPeriodEntry, TaskSchedule } from '../types';
@@ -99,13 +100,13 @@ export default function Tasks({ tasks, records, categories, today, weekStart, on
       dateGroups.get(date)!.push(task);
     });
   }
-  const groups: { id: string; title: string; tasks: Task[] }[] = prefs.sortBy === 'time'
+  const groups: { id: string; title: string; category?: Category; tasks: Task[] }[] = prefs.sortBy === 'time'
     ? prefs.period === 'all'
       ? Array.from(dateGroups, ([date, tasks]) => ({ id: `date:${date}`, title: formatDateStringForDisplay(date, 'en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }), tasks }))
       : [{ id: 'morning', title: 'Morning', tasks: active.filter(t => t.timeOfDay === 'morning') },
       { id: 'daytime', title: 'Daytime', tasks: active.filter(t => t.timeOfDay === 'afternoon' || t.timeOfDay === 'anytime') },
       { id: 'evening', title: 'Evening', tasks: active.filter(t => t.timeOfDay === 'evening') }]
-    : [...categories.map(c => ({ id: `cat:${c.id}`, title: c.name, tasks: active.filter(t => t.categoryId === c.id) })),
+    : [...categories.map(c => ({ id: `cat:${c.id}`, title: categoryName(c), category: c, tasks: active.filter(t => t.categoryId === c.id) })),
       { id: 'uncategorized', title: 'Uncategorized', tasks: active.filter(t => !categories.some(c => c.id === t.categoryId)) }];
   if (done.length) groups.push({ id: 'done', title: PERIODS.find(p => p.value === prefs.period)!.doneLabel, tasks: done });
   if (prefs.period === 'all') groups.forEach(group => group.tasks.sort((a, b) => compareTaskDates(a, b, entries)));
@@ -124,13 +125,13 @@ export default function Tasks({ tasks, records, categories, today, weekStart, on
       <button onClick={() => setPrefs(p => ({ ...p, sortBy: p.sortBy === 'time' ? 'category' : 'time' }))} aria-label={`Group by ${prefs.sortBy === 'time' ? 'category' : 'time'}`} title={`Grouped by ${prefs.sortBy === 'time' ? 'time' : 'category'}. Switch grouping`} className="habit-filter-button habit-grouping-button flex items-center justify-center active:scale-95">
         {prefs.sortBy === 'time' ? <Clock size={14} /> : <LayoutGrid size={14} />}
       </button>
-      {[{ id: 'all', name: 'All' }, { id: 'minimum', name: 'Daily Min' }, ...categories].map(c => <button key={c.id} aria-pressed={filter === c.id} onClick={() => setPrefs(p => ({ ...p, filter: c.id }))} className="habit-filter-button active:scale-95">{c.name}</button>)}
+      {[{ id: 'all', name: 'All' }, { id: 'minimum', name: 'Daily Min' }, ...categories].map(c => <button key={c.id} aria-pressed={filter === c.id} onClick={() => setPrefs(p => ({ ...p, filter: c.id }))} className="habit-filter-button active:scale-95"><CategoryLabel category={c} /></button>)}
     </div>
     {groups.filter(g => g.tasks.length).map(group => {
       const collapsed = prefs.collapsed.includes(group.id);
       return <div key={group.id} className="habit-group-container">
         <button type="button" aria-label={`Toggle ${group.title}`} aria-expanded={!collapsed} onClick={() => toggle(group.id)} className="habit-group-header w-full text-left active:scale-95">
-          <span className="habit-group-title">{group.title}</span><span className="habit-group-line" /><span className="text-xs text-slate-500">{group.tasks.length}</span>{collapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+          <span className="habit-group-title">{group.category ? <CategoryLabel category={group.category} /> : group.title}</span><span className="habit-group-line" /><span className="text-xs text-slate-500">{group.tasks.length}</span>{collapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
         </button>
         {collapsed ? <button type="button" onClick={() => toggle(group.id)} aria-label={`Expand ${group.title}`} className="surface-panel w-full text-left text-xs text-slate-500 active:scale-95">{group.tasks[0].name}{group.tasks.length > 1 ? `, +${group.tasks.length - 1} more` : ''}</button>
           : <div className="grid gap-2">{group.tasks.map(task => {

@@ -2,7 +2,7 @@ export function hasNoteContent(html: string): boolean {
     const template = document.createElement('template');
     template.innerHTML = html;
     return !!template.content.textContent?.replace(/[\s\u200b-\u200d\ufeff]/gu, '')
-        || !!template.content.querySelector('img, video, audio, svg, canvas, input[type="checkbox"][checked]');
+        || !!template.content.querySelector('img, video, audio, svg, canvas, .note-toggle, input[type="checkbox"][checked]');
 }
 
 export function readNotes(value: unknown, template?: string): Record<string, string> {

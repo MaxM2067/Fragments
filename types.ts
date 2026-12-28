@@ -2,6 +2,7 @@
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'anytime';
 
 export interface Category {
+  icon?: string;
   id: string;
   name: string;
   color: string;

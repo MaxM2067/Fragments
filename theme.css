@@ -453,10 +453,26 @@
     padding-bottom: calc(var(--footer-space) + env(safe-area-inset-bottom));
 }
 .app-shell.has-timer-player { --footer-space: 8.5rem; }
-.note-format-toolbar { transform: translateY(calc(-1 * var(--note-keyboard-height))); }
-.app-shell.has-timer-player .note-format-toolbar {
-    bottom: max(var(--footer-space), var(--note-keyboard-height));
-    transform: none;
+.note-editor-content { padding-bottom: var(--note-scroll-room, 0px); }
+.note-format-toolbar {
+    bottom: var(--note-keyboard-inset, 0px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+    transition: none;
+}
+.app-shell.has-timer-player:not([data-note-keyboard-open]) .note-format-toolbar {
+    bottom: max(var(--footer-space), var(--note-keyboard-inset, 0px));
+}
+.app-shell[data-note-keyboard-open] > .app-footer { visibility: hidden; }
+.app-shell[data-note-keyboard-open] .note-format-toolbar {
+    padding-bottom: 0;
+}
+/* Prevent the white navigation/player surface from rising in front of the
+   keyboard during its opening animation. Keep normal desktop behavior. */
+@media (pointer: coarse) {
+    .app-shell[data-note-keyboard-pending] > .app-footer { visibility: hidden; }
+    .app-shell.has-timer-player[data-note-keyboard-pending] .note-format-toolbar {
+        bottom: var(--note-keyboard-inset, 0px);
+    }
 }
 .app-shell button { min-height: 44px; min-width: 44px; }
 .app-shell button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -645,3 +661,52 @@
 .detail-header { flex-wrap: wrap; }
 .detail-header .header-identity { flex: 1 1 8rem; }
 .detail-header > :last-child { margin-inline-start: auto; }
+
+/* Editable, collapsible journal sections. Only the triangle toggles visibility. */
+.note-toggle { margin-block: 0.125rem; }
+.note-toggle-heading { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+.note-toggle-trigger {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    border-radius: var(--radius-button);
+    flex-shrink: 0;
+}
+.note-toggle-trigger::before { content: none; }
+.note-toggle-trigger::after {
+    content: '';
+    width: 0;
+    height: 0;
+    border-block: 5px solid transparent;
+    border-inline-start: 7px solid currentColor;
+}
+.note-toggle-trigger[aria-expanded="true"]::after { transform: rotate(90deg); }
+.note-toggle-title { min-width: 0; min-height: 44px; padding-block: 0.5rem; overflow-wrap: anywhere; }
+.note-toggle-title[data-empty="true"]::before {
+    content: 'Toggle heading';
+    color: var(--color-text-muted);
+    pointer-events: none;
+    position: absolute;
+}
+.note-toggle-title { position: relative; }
+.note-toggle-body { margin-inline-start: 44px; min-height: 1.5em; overflow-wrap: anywhere; }
+.note-toggle-body[hidden] { display: none; }
+
+/* Search results use the CSS Highlight API, leaving note HTML untouched. */
+:root {
+    --note-search-highlight: #fbbf24;
+    --note-search-ink: #29200a;
+}
+:root[data-theme="dark"] {
+    --note-search-highlight: #f6ce67;
+    --note-search-ink: #24200f;
+}
+::highlight(note-search-match) {
+    background-color: var(--note-search-highlight);
+    color: var(--note-search-ink);
+}
+/* Reveal saved collapsed text only while searching; do not persist the change. */
+[data-note-search-active="true"] .note-toggle-body[hidden] { display: block; }

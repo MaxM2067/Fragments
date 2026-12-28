@@ -1,3 +1,4 @@
+import { CategoryLabel, categoryName } from './CategoryLabel';
 
 import React, { useState, useMemo } from 'react';
 import { Habit, DailyLog, Category, DailyProgress } from '../types';
@@ -28,6 +29,8 @@ interface Props {
   onAddClick: () => void;
   onViewDetail: (id: string) => void;
 }
+
+type HabitSection = { title: string; category?: Category; habits: Habit[] };
 
 const HabitList: React.FC<Props> = ({
   today,
@@ -74,10 +77,17 @@ const HabitList: React.FC<Props> = ({
       if (savedFilter) {
         setFilterCategoryId(savedFilter);
       }
-      if (Array.isArray(savedCollapsed)) {
-        setCollapsedGroups(new Set(savedCollapsed));
-      } else if (savedCollapsed instanceof Set) {
-        setCollapsedGroups(savedCollapsed);
+      if (Array.isArray(savedCollapsed) || savedCollapsed instanceof Set) {
+        const collapsed = new Set(savedCollapsed);
+        const legacyNames = new Set(savedCollapsed);
+        for (const category of categories) {
+          if (!legacyNames.has(category.name)) continue;
+          // These names also identify built-in groups and must keep their own preference.
+          if (['Morning', 'Day & Anytime', 'Evening', 'Done Today', 'Frequently used', 'Uncategorized'].includes(category.name)) continue;
+          collapsed.add(`cat:${category.id}`);
+          collapsed.delete(category.name);
+        }
+        setCollapsedGroups(collapsed);
       }
       setPrefsLoaded(true);
     };
@@ -161,8 +171,8 @@ const HabitList: React.FC<Props> = ({
     return result;
   }, [rankedHabits, filterCategoryId, todayProgress, isFrequent]);
 
-  const groupedHabits = useMemo(() => {
-    const groups: { title: string; habits: Habit[] }[] = [];
+  const groupedHabits = useMemo<HabitSection[]>(() => {
+    const groups: HabitSection[] = [];
     const doneTodayHabits: Habit[] = [];
 
     const getIsDone = (h: Habit) => (todayProgress[h.id]?.completions || 0) > 0 || todayProgress[h.id]?.completed;
@@ -202,26 +212,12 @@ const HabitList: React.FC<Props> = ({
       if (timeGroups['Day & Anytime'].length > 0) groups.push({ title: 'Day & Anytime', habits: timeGroups['Day & Anytime'] });
       if (timeGroups['Evening'].length > 0) groups.push({ title: 'Evening', habits: timeGroups['Evening'] });
     } else {
-      const categoryGroups: Record<string, Habit[]> = {};
-
-      filteredAndSplit.forEach(h => {
-        const cat = categories.find(c => c.id === h.categoryId);
-        const catName = cat ? cat.name : 'Uncategorized';
-        if (!categoryGroups[catName]) categoryGroups[catName] = [];
-        categoryGroups[catName].push(h);
-      });
-
-      // Use the order of categories as they appear in the categories array
-      categories.forEach(cat => {
-        if (categoryGroups[cat.name]) {
-          groups.push({ title: cat.name, habits: categoryGroups[cat.name] });
-        }
-      });
-
-      // Add Uncategorized if any
-      if (categoryGroups['Uncategorized']) {
-        groups.push({ title: 'Uncategorized', habits: categoryGroups['Uncategorized'] });
+      for (const category of categories) {
+        const members = filteredAndSplit.filter(habit => habit.categoryId === category.id);
+        if (members.length) groups.push({ title: categoryName(category), category, habits: members });
       }
+      const uncategorized = filteredAndSplit.filter(habit => !categories.some(category => category.id === habit.categoryId));
+      if (uncategorized.length) groups.push({ title: 'Uncategorized', habits: uncategorized });
     }
 
     // Stable partition keeps the weekly usage order within each priority.
@@ -333,7 +329,7 @@ const HabitList: React.FC<Props> = ({
             aria-pressed={filterCategoryId === cat.id}
             className="habit-filter-button active:scale-95"
           >
-            {cat.name}
+            <CategoryLabel category={cat} />
           </button>
         ))}
       </div>
@@ -341,33 +337,37 @@ const HabitList: React.FC<Props> = ({
       {/* Habit List with Groups */}
       <div className="pb-4 flex flex-col">
         {groupedHabits.length > 0 ? (
-          groupedHabits.map((group, idx) => (
-            <div
-              key={group.title}
-              style={{ position: 'relative', zIndex: groupedHabits.length - idx }}
-            >
-              <HabitGroup
-                title={group.title}
-                isFirst={idx === 0}
-                habits={group.habits}
-                categories={categories}
-                todayProgress={todayProgress}
-                activeHabitIds={activeHabitIds}
-                intervalAudioStatuses={intervalAudioStatuses}
-                onRetryIntervalAudio={onRetryIntervalAudio}
-                onUpdateProgress={onUpdateProgress}
-                onToggleTimer={onToggleTimer}
-                onIncrementCompletion={onIncrementCompletion}
-                onDecrementCompletion={onDecrementCompletion}
-                onSkipHabit={onSkipHabit}
-                onViewDetail={onViewDetail}
-                swipedHabitId={swipedHabitId}
-                setSwipedHabitId={setSwipedHabitId}
-                isCollapsed={collapsedGroups.has(group.title)}
-                onToggleCollapse={() => toggleGroupCollapse(group.title)}
-              />
-            </div>
-          ))
+          groupedHabits.map((group, idx) => {
+            const key = group.category ? `cat:${group.category.id}` : group.title;
+            return (
+              <div
+                key={key}
+                style={{ position: 'relative', zIndex: groupedHabits.length - idx }}
+              >
+                <HabitGroup
+                  title={group.title}
+                  category={group.category}
+                  isFirst={idx === 0}
+                  habits={group.habits}
+                  categories={categories}
+                  todayProgress={todayProgress}
+                  activeHabitIds={activeHabitIds}
+                  intervalAudioStatuses={intervalAudioStatuses}
+                  onRetryIntervalAudio={onRetryIntervalAudio}
+                  onUpdateProgress={onUpdateProgress}
+                  onToggleTimer={onToggleTimer}
+                  onIncrementCompletion={onIncrementCompletion}
+                  onDecrementCompletion={onDecrementCompletion}
+                  onSkipHabit={onSkipHabit}
+                  onViewDetail={onViewDetail}
+                  swipedHabitId={swipedHabitId}
+                  setSwipedHabitId={setSwipedHabitId}
+                  isCollapsed={collapsedGroups.has(key)}
+                  onToggleCollapse={() => toggleGroupCollapse(key)}
+                />
+              </div>
+            );
+          })
         ) : (
           <div className="habit-empty text-center py-12 rounded-block border">
             <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-3 text-white/30">

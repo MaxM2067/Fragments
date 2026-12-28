@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Highlighter, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Bold, Highlighter, Italic, List as ListIcon, ListOrdered, ListChecks, Calendar, Gem, RotateCcw, Undo2, ListCollapse, Search, X } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -10,7 +11,9 @@ import {
     parseDateString
 } from '../utils/dateUtils';
 import { hasNoteContent, readNotes } from '../utils/notes';
+import { clearNoteSearchHighlights, findNoteMatches, getNoteSearchText, setNoteSearchHighlights } from '../utils/noteSearch';
 import { bindChecklist } from '../utils/noteChecklist';
+import { bindNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
 import { useNoteUndo, NoteUndoController } from '../hooks/useNoteUndo';
@@ -56,7 +59,11 @@ const NoteBlock: React.FC<{
     const { editorRef: blockRef, controller, sync, record, breakGroup } = useNoteUndo(onUndoChange);
 
     useEffect(() => {
-        if (blockRef.current) return bindChecklist(blockRef.current);
+        const editor = blockRef.current;
+        if (!editor) return;
+        const unbindToggle = bindNoteToggles(editor);
+        const unbindChecklist = bindChecklist(editor);
+        return () => { unbindToggle(); unbindChecklist(); };
     }, []);
 
     // Keep contentEditable value in sync with state.
@@ -81,6 +88,7 @@ const NoteBlock: React.FC<{
             </div>
             <div
                 ref={blockRef}
+                data-note-editor
                 contentEditable
                 suppressContentEditableWarning
                 onInput={(e) => {
@@ -88,6 +96,7 @@ const NoteBlock: React.FC<{
                     onChange(date, e.currentTarget.innerHTML);
                 }}
                 onBlur={(e) => {
+                    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
                     breakGroup();
                     if (e.currentTarget.innerHTML !== content) {
                         e.currentTarget.innerHTML = content;
@@ -159,11 +168,57 @@ const HabitDetail: React.FC<Props> = ({
         return { year: now.getFullYear(), month: now.getMonth() + 1 };
     });
 
-    const { notesRef, headerRef, toolbarRef, keyboardHeight, scrollSpace, isFocused, handleFocus, handleBlur } = useNoteKeyboard(activeTab === 'notes');
+    const { notesRef, headerRef, toolbarRef, isFocused, handleFocus, handleBlur } = useNoteKeyboard(activeTab === 'notes');
 
     // --- Notes Logic ---
     const [allNotes, setAllNotes] = useState<Record<string, string>>({});
     const [notesLoaded, setNotesLoaded] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchTerm = searchQuery.trim();
+    const searchActive = activeTab === 'notes' && !!searchTerm;
+
+    // Close the field, not the active search, on a tap or focus outside the header.
+    useEffect(() => {
+        if (!searchOpen || activeTab !== 'notes') return;
+        const closeOutside = (event: Event) => {
+            if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setSearchOpen(false);
+        };
+        document.addEventListener('click', closeOutside);
+        document.addEventListener('focusin', closeOutside);
+        return () => {
+            document.removeEventListener('click', closeOutside);
+            document.removeEventListener('focusin', closeOutside);
+        };
+    }, [searchOpen, activeTab, headerRef]);
+
+    useEffect(() => {
+        if (activeTab !== 'notes') setSearchOpen(false);
+    }, [activeTab]);
+
+    const searchableNotes = useMemo(() => Object.fromEntries(
+        Object.entries(allNotes).map(([date, html]) => [date, getNoteSearchText(html)])
+    ), [allNotes]);
+    const matchingDates = useMemo(() => new Set(
+        searchTerm ? Object.entries(searchableNotes)
+            .filter(([, text]) => findNoteMatches(text, searchTerm).length > 0)
+            .map(([date]) => date) : []
+    ), [searchableNotes, searchTerm]);
+
+    useEffect(() => {
+        if (!searchActive || !notesRef.current) {
+            clearNoteSearchHighlights();
+            return;
+        }
+        setNoteSearchHighlights(notesRef.current, searchTerm);
+        return clearNoteSearchHighlights;
+    }, [searchActive, searchTerm, allNotes, notesLoaded, notesRef]);
+
+    const clearSearch = () => {
+        setSearchQuery('');
+        if (searchOpen) searchInputRef.current?.focus();
+    };
 
     const [editingDate, setEditingDate] = useState<string | null>(null);
     const activeUndo = useRef<NoteUndoController | null>(null);
@@ -374,6 +429,33 @@ const HabitDetail: React.FC<Props> = ({
         <div className="habit-detail flex flex-col select-none pb-6">
             {/* Sticky Header — Matches HabitForm style */}
             <div ref={headerRef} className="screen-header detail-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
+                {searchOpen && activeTab === 'notes' ? (
+                    <div className="note-search-field flex items-center gap-1 w-full min-w-0">
+                        <button type="button" aria-label="Close search" title="Close search"
+                            onClick={() => setSearchOpen(false)}
+                            className="w-11 h-11 grid place-items-center rounded-full border border-[var(--color-border)] bg-card active:scale-95">
+                            <ChevronLeft size={20} />
+                        </button>
+                        <div className="flex items-center gap-2 min-w-0 flex-1 rounded-block border border-[var(--color-border)] bg-card pl-3">
+                            <Search size={18} className="shrink-0 text-slate-500" />
+                            <input ref={searchInputRef} autoFocus type="text" inputMode="search" enterKeyHint="search"
+                                aria-label="Search notes" placeholder="Search notes…"
+                                value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
+                                onKeyDown={event => {
+                                    if (event.key === 'Escape' || event.key === 'Enter') {
+                                        event.preventDefault();
+                                        setSearchOpen(false);
+                                    }
+                                }}
+                                className="flex-1 min-w-0 bg-transparent outline-none text-cozy-text" />
+                            <button type="button" aria-label="Clear search" title="Clear search"
+                                disabled={!searchQuery} onMouseDown={event => event.preventDefault()} onClick={clearSearch}
+                                className="w-11 h-11 grid place-items-center text-slate-500 disabled:opacity-30 active:scale-95">
+                                <X size={18} />
+                            </button>
+                        </div>
+                    </div>
+                ) : <>
                 <div className="header-identity flex items-center gap-2 min-w-0 flex-1">
                     <button
                         aria-label={taskMode ? "Back to tasks" : "Back to habits"}
@@ -396,6 +478,14 @@ const HabitDetail: React.FC<Props> = ({
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {activeTab === 'notes' && (
+                        <button type="button" aria-label="Search notes" title="Search notes" aria-expanded={searchOpen}
+                            onClick={() => setSearchOpen(true)}
+                            className={`w-11 h-11 grid place-items-center rounded-block border active:scale-95 ${searchActive
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-card text-slate-600 border-[var(--color-border)]'}`}>
+                            <Search size={20} />
+                        </button>
+                    )}
                     {headerActions}
                     {habit.habitType === 'day_counter' && onResetDayCounter && (
                         <button
@@ -414,6 +504,7 @@ const HabitDetail: React.FC<Props> = ({
                         <Pencil size={20} strokeWidth={2.5} />
                     </button>
                 </div>
+                </>}
             </div>
 
             {/* Tabs */}
@@ -450,25 +541,36 @@ const HabitDetail: React.FC<Props> = ({
                         <div
                             key="notes"
                             ref={notesRef}
+                            data-note-search-active={searchActive || undefined}
+                            className="note-editor-content"
                         >
                             <div className="px-0.5 pt-4">
+                                {searchActive && notesLoaded && (
+                                    <div className="flex items-center justify-between gap-2 mb-2 px-1 text-sm text-slate-500">
+                                        <span role="status">{matchingDates.size ? `${matchingDates.size} matching ${matchingDates.size === 1 ? 'note' : 'notes'}` : 'No matching notes'}</span>
+                                        {!searchOpen && <button type="button" onClick={clearSearch} aria-label="Clear search"
+                                            className="min-h-11 flex items-center gap-1 text-emerald-700 font-semibold active:scale-95">
+                                            <X size={15} /> Clear
+                                        </button>}
+                                    </div>
+                                )}
                                 {notesLoaded && <div className="space-y-2">
                                     {/* Today's Block */}
-                                    <NoteBlock
+                                    {(!searchActive || matchingDates.has(today) || editingDate === today) && <NoteBlock
                                         key={today}
                                         date={today}
                                         label="Today's Notes"
                                         content={allNotes[today] ?? habit.notesTemplate ?? ''}
                                         onChange={handleNoteChange}
-                                        onFocus={focusNote}
+                                        onFocus={controller => focusNote(controller, today)}
                                         onBlur={blurNote}
                                         onUndoChange={setCanUndo}
                                         placeholder="Add a fragment of your day..."
-                                    />
+                                    />}
 
                                     {/* Historical Blocks */}
                                     {Array.from(historyDates)
-                                        .filter(date => date !== today && date !== 'legacy')
+                                        .filter(date => date !== today && date !== 'legacy' && (!searchActive || matchingDates.has(date) || date === editingDate))
                                         .sort((a, b) => b.localeCompare(a)) // Latest first
                                         .map(date => (
                                             <NoteBlock
@@ -489,7 +591,7 @@ const HabitDetail: React.FC<Props> = ({
                                     }
 
                                     {/* Legacy Block */}
-                                    {historyDates.has('legacy') && (
+                                    {historyDates.has('legacy') && (!searchActive || matchingDates.has('legacy') || editingDate === 'legacy') && (
                                         <NoteBlock
                                             date="legacy"
                                             label="Older Notes"
@@ -503,21 +605,15 @@ const HabitDetail: React.FC<Props> = ({
                                 </div>}
                             </div>
 
-                            {scrollSpace > 0 && <div aria-hidden="true" style={{ height: scrollSpace }} />}
-
                             {/* Sticky Toolbar */}
 
-                                {isFocused && (
+                                {isFocused && notesRef.current?.closest('.app-shell') && createPortal(
                                     <div
                                         ref={toolbarRef}
-                                        className="note-format-toolbar fixed bottom-0 left-0 right-0 z-[100] px-3 pt-2 pointer-events-none"
-                                        style={{
-                                            paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)',
-                                            '--note-keyboard-height': `${keyboardHeight}px`,
-                                        } as React.CSSProperties}
+                                        className="note-format-toolbar fixed left-0 right-0 z-[100] px-0.5 sm:px-3 pt-2 pointer-events-none"
                                     >
                                         <div className="max-w-md mx-auto pointer-events-auto">
-                                            <div className="flex items-center gap-0.5 p-1 bg-card rounded-block border border-[var(--color-border)] overflow-x-auto">
+                                            <div className="flex items-center gap-0 py-0.5 bg-card rounded-block border border-[var(--color-border)] overflow-x-auto">
                                                 <button
                                                     aria-label="Undo last edit"
                                                     title="Undo last edit"
@@ -571,9 +667,18 @@ const HabitDetail: React.FC<Props> = ({
                                                 >
                                                     <ListChecks size={22} strokeWidth={3} />
                                                 </button>
+                                                <button
+                                                    aria-label="Toggle section"
+                                                    title="Toggle section"
+                                                    onMouseDown={(e) => { e.preventDefault(); handleNoteCommand('insertToggle'); }}
+                                                    className="flex-[1_0_44px] grid place-items-center hover:bg-slate-50 rounded-xl text-slate-700 active:scale-95 transition-transform"
+                                                >
+                                                    <ListCollapse size={22} strokeWidth={2.5} />
+                                                </button>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div>,
+                                    notesRef.current.closest('.app-shell')!
                                 )}
 
                         </div>

@@ -1,111 +1,172 @@
 import { useEffect, useRef, useState } from 'react';
 import { getNoteCaretRect, getNoteCaretScroll } from '../utils/noteCaretScroll';
+import { getNoteCaretExtraRoom, getNoteKeyboardInset, getNoteViewportScrollRoom, isNoteKeyboardOpen, KEYBOARD_CLOSE_THRESHOLD } from '../utils/noteKeyboardGeometry';
 
-const KEYBOARD_THRESHOLD = 100;
-const OPEN_SETTLE_MS = 180;
+const OPEN_SETTLE_MS = 220;
 const SCROLL_COOLDOWN_MS = 400;
 
 export function useNoteKeyboard(enabled: boolean) {
     const notesRef = useRef<HTMLDivElement>(null);
     const headerRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
-    const [keyboardHeight, setKeyboardHeight] = useState(0);
-    const [scrollSpace, setScrollSpace] = useState(0);
     const [isFocused, setIsFocused] = useState(false);
     const controllerRef = useRef<{ focus: () => void; blur: () => void } | null>(null);
 
     useEffect(() => {
         if (!enabled) {
             setIsFocused(false);
-            setKeyboardHeight(0);
-            setScrollSpace(0);
             return;
         }
         const viewport = window.visualViewport;
-        let fullHeight = viewport?.height ?? window.innerHeight;
+        const notes = notesRef.current;
+        const shell = notes?.closest<HTMLElement>('.app-shell');
+        const geometry = () => ({
+            layoutHeight: document.documentElement.clientHeight || window.innerHeight,
+            visualHeight: viewport?.height ?? window.innerHeight,
+            offsetTop: viewport?.offsetTop ?? 0,
+        });
+        let fullHeight = geometry().visualHeight;
         let keyboardOpen = false;
         let opening = false;
         let focused = false;
         let checkTimer: number | undefined;
+        let settleTimer: number | undefined;
         let blurTimer: number | undefined;
+        let footerTimer: number | undefined;
         let lastScroll = -Infinity;
         let lastHeight = fullHeight;
+        let lastLayoutHeight = geometry().layoutHeight;
         let lastWidth = viewport?.width ?? window.innerWidth;
+        let scrollRoom = 0;
+        let lastInset = -1;
+        let manualUntil = -Infinity;
+        let settled = false;
 
         const getEditor = () => {
             const active = document.activeElement;
-            return active instanceof HTMLElement && active.isContentEditable && notesRef.current?.contains(active)
+            return active instanceof HTMLElement && active.isContentEditable && notes?.contains(active)
                 ? active : null;
         };
 
+        // The toolbar inherits this directly, with no React render or transform
+        // animation between the visual viewport event and the fixed CSS position.
+        const updateAnchor = () => {
+            const inset = focused ? getNoteKeyboardInset(geometry()) : 0;
+            if (inset === lastInset) return;
+            lastInset = inset;
+            shell?.style.setProperty('--note-keyboard-inset', `${inset}px`);
+        };
+
+        const setRoom = (room: number) => {
+            if (scrollRoom === room) return;
+            scrollRoom = room;
+            if (room) notes?.style.setProperty('--note-scroll-room', `${room}px`);
+            else notes?.style.removeProperty('--note-scroll-room');
+        };
+        const clearPendingFooter = () => {
+            window.clearTimeout(footerTimer);
+            footerTimer = undefined;
+            shell?.removeAttribute('data-note-keyboard-pending');
+        };
+        const hideFooterTemporarily = (duration: number) => {
+            window.clearTimeout(footerTimer);
+            shell?.setAttribute('data-note-keyboard-pending', 'true');
+            footerTimer = window.setTimeout(clearPendingFooter, duration);
+        };
         const cancelCheck = () => {
             window.clearTimeout(checkTimer);
             checkTimer = undefined;
+        };
+        const cancelSettle = () => {
+            window.clearTimeout(settleTimer);
+            settleTimer = undefined;
         };
 
         const checkCaret = () => {
             checkTimer = undefined;
             const editor = getEditor();
-            if (!keyboardOpen || !editor) return;
+            if (!keyboardOpen || !settled || !editor || performance.now() < manualUntil) return;
             const caret = getNoteCaretRect(editor);
             if (!caret) return;
 
-            const viewportTop = viewport?.offsetTop ?? 0;
-            const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
-            const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? viewportTop;
+            const { offsetTop, visualHeight } = geometry();
+            const viewportBottom = offsetTop + visualHeight;
+            const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? offsetTop;
             const toolbarTop = toolbarRef.current?.getBoundingClientRect().top ?? viewportBottom;
             const delta = getNoteCaretScroll(caret, {
-                top: Math.max(viewportTop, headerBottom),
+                top: Math.max(offsetTop, headerBottom),
                 bottom: Math.min(viewportBottom, toolbarTop),
             }, opening);
             opening = false;
             if (!delta) return;
 
+            // The last line can be centered, but only add space when the actual
+            // scroll range is insufficient. Never insert a big spacer on focus.
+            const scroller = document.scrollingElement ?? document.documentElement;
+            const extra = getNoteCaretExtraRoom(delta, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+            if (extra) setRoom(scrollRoom + extra);
             lastScroll = performance.now();
             window.scrollBy({ top: delta, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         };
 
-        const scheduleCheck = (settle = false) => {
-            if (!keyboardOpen || !getEditor()) return;
-            if (settle) cancelCheck();
-            else if (checkTimer !== undefined) return;
-            const wait = settle || opening ? OPEN_SETTLE_MS : 60;
-            checkTimer = window.setTimeout(checkCaret, Math.max(wait, lastScroll + SCROLL_COOLDOWN_MS - performance.now()));
+        const scheduleCheck = () => {
+            if (!keyboardOpen || !settled || !getEditor() || checkTimer !== undefined || performance.now() < manualUntil) return;
+            checkTimer = window.setTimeout(checkCaret, Math.max(60, lastScroll + SCROLL_COOLDOWN_MS - performance.now()));
         };
 
-        const updateViewport = (resized: boolean) => {
-            const height = viewport?.height ?? window.innerHeight;
+        const settleViewport = () => {
+            cancelSettle();
+            cancelCheck();
+            settled = false;
+            settleTimer = window.setTimeout(() => {
+                settleTimer = undefined;
+                if (!keyboardOpen || !focused) return;
+                settled = true;
+                // Only visual-viewport browsers need occlusion padding. On Android
+                // resizes-content the layout already ends at the keyboard edge.
+                setRoom(Math.max(scrollRoom, getNoteViewportScrollRoom(geometry())));
+                scheduleCheck();
+            }, OPEN_SETTLE_MS);
+        };
+
+        const updateViewport = () => {
+            const current = geometry();
+            const height = current.visualHeight;
             const width = viewport?.width ?? window.innerWidth;
-            if (Math.abs(width - lastWidth) > 80) fullHeight = window.innerHeight;
+            if (Math.abs(width - lastWidth) > 80) fullHeight = current.layoutHeight;
             lastWidth = width;
-            const offset = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
-            const shrink = Math.max(window.innerHeight - height, fullHeight - height);
-            const nextOpen = focused && shrink >= KEYBOARD_THRESHOLD;
-            setKeyboardHeight(focused && offset > 50 ? offset : 0);
-            // Scrolling itself must not change the document height, or it can cause a loop.
-            setScrollSpace(nextOpen ? Math.ceil(Math.max(0, window.innerHeight - height) + height / 2) : 0);
+            updateAnchor();
+            const nextOpen = (focused || keyboardOpen) && isNoteKeyboardOpen(current, fullHeight, keyboardOpen);
             if (nextOpen && !keyboardOpen) {
-                opening = true;
                 keyboardOpen = true;
-                scheduleCheck(true);
+                opening = true;
+                shell?.setAttribute('data-note-keyboard-open', 'true');
+                clearPendingFooter();
+                settleViewport();
             } else if (!nextOpen && keyboardOpen) {
                 keyboardOpen = false;
                 opening = false;
+                settled = false;
+                cancelSettle();
                 cancelCheck();
-            } else if (nextOpen && resized && height !== lastHeight) {
-                // Wait for keyboard animation and any native caret pan to finish.
-                scheduleCheck(true);
+                setRoom(0);
+                shell?.removeAttribute('data-note-keyboard-open');
+                hideFooterTemporarily(OPEN_SETTLE_MS);
+            } else if (nextOpen && (height !== lastHeight || current.layoutHeight !== lastLayoutHeight)) {
+                settleViewport();
             }
             lastHeight = height;
-            if (!focused && (shrink < KEYBOARD_THRESHOLD || height > fullHeight)) fullHeight = height;
+            lastLayoutHeight = current.layoutHeight;
+            if (!focused && (Math.max(current.layoutHeight - height, fullHeight - height) < KEYBOARD_CLOSE_THRESHOLD || height > fullHeight)) fullHeight = height;
         };
 
         const focus = () => {
             window.clearTimeout(blurTimer);
             focused = true;
+            if (!keyboardOpen) hideFooterTemporarily(1000);
             setIsFocused(true);
-            updateViewport(true);
-            scheduleCheck(opening);
+            updateViewport();
+            scheduleCheck();
         };
         const blur = () => {
             window.clearTimeout(blurTimer);
@@ -113,41 +174,55 @@ export function useNoteKeyboard(enabled: boolean) {
                 if (getEditor()) return;
                 focused = false;
                 setIsFocused(false);
-                updateViewport(false);
+                if (!keyboardOpen) clearPendingFooter();
+                updateViewport();
             }, 100);
         };
         controllerRef.current = { focus, blur };
-        const resize = () => updateViewport(true);
-        const viewportScroll = () => updateViewport(false);
         const caretChanged = () => scheduleCheck();
+        const input = () => { manualUntil = -Infinity; scheduleCheck(); };
+        const editorPointerDown = (event: PointerEvent) => {
+            // Android Back may dismiss the keyboard without blurring the note.
+            // A later tap can reopen it without another focus event.
+            const editor = getEditor();
+            if (!keyboardOpen && editor && event.target instanceof Node && editor.contains(event.target)) hideFooterTemporarily(1000);
+        };
         const manualScroll = () => {
-            // Let a finger drag win over pending auto-scroll work.
             cancelCheck();
             opening = false;
+            manualUntil = performance.now() + 250;
         };
-        const notes = notesRef.current;
-        viewport?.addEventListener('resize', resize);
-        viewport?.addEventListener('scroll', viewportScroll);
-        window.addEventListener('resize', resize);
+        // Scrolling only re-anchors the toolbar if the visual viewport itself pans;
+        // it never changes document padding or schedules a caret correction.
+        viewport?.addEventListener('resize', updateViewport);
+        viewport?.addEventListener('scroll', updateAnchor);
+        window.addEventListener('resize', updateViewport);
         document.addEventListener('selectionchange', caretChanged);
         document.addEventListener('touchmove', manualScroll, { passive: true });
-        notes?.addEventListener('input', caretChanged);
+        notes?.addEventListener('input', input);
+        notes?.addEventListener('pointerdown', editorPointerDown);
         if (getEditor()) focus();
 
         return () => {
             controllerRef.current = null;
             cancelCheck();
+            cancelSettle();
             window.clearTimeout(blurTimer);
-            viewport?.removeEventListener('resize', resize);
-            viewport?.removeEventListener('scroll', viewportScroll);
-            window.removeEventListener('resize', resize);
+            clearPendingFooter();
+            viewport?.removeEventListener('resize', updateViewport);
+            viewport?.removeEventListener('scroll', updateAnchor);
+            window.removeEventListener('resize', updateViewport);
             document.removeEventListener('selectionchange', caretChanged);
             document.removeEventListener('touchmove', manualScroll);
-            notes?.removeEventListener('input', caretChanged);
+            notes?.removeEventListener('input', input);
+            notes?.removeEventListener('pointerdown', editorPointerDown);
+            notes?.style.removeProperty('--note-scroll-room');
+            shell?.style.removeProperty('--note-keyboard-inset');
+            shell?.removeAttribute('data-note-keyboard-open');
         };
     }, [enabled]);
 
-    return { notesRef, headerRef, toolbarRef, keyboardHeight, scrollSpace, isFocused,
+    return { notesRef, headerRef, toolbarRef, isFocused,
         handleFocus: () => controllerRef.current?.focus(),
         handleBlur: () => controllerRef.current?.blur() };
 }
