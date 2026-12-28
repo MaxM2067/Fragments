@@ -201,6 +201,7 @@ Users can leave a note (`contentEditable` div) for any given day on any habit.
 
 ## Daily notes
 - Tasks and habits share the journal editor. Opening today's field previews the owner's template. Only edits with content create a stored day. Clearing a day removes it from storage, and an empty historical field disappears on blur.
+- Notes has a search icon before the detail header actions. It expands to a full-width search field with Clear and Close. Search is case-insensitive, matches literal words/substrings across inline formatting and searches saved daily/legacy notes, not an unfilled template. Days without matches are hidden without unmounting editors; a focused note stays visible until blur. Clicking/focusing outside the header restores the normal header while retaining the query and filtering; Clear restores all days. Search uses CSS Highlight ranges, never writes search marks into note HTML or undo history, and temporarily reveals collapsed section bodies while searching.
 - The Notes toolbar highlight command toggles selected text: fully marked selections lose their highlight, mixed/unmarked selections gain it. Partial unmarking preserves adjacent highlights and other inline formatting; the selection remains active for a second press. Applies to both Habit and Task notes.
 - Startup cleanup and backup import remove empty rich text and dated entries identical to the owner's current template. Legacy undated text, checked items and embedded media are preserved.
 

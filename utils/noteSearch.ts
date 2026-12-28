@@ -25,7 +25,7 @@ function indexNote(root: Node) {
         if (node.nodeType === Node.TEXT_NODE) {
             const value = (node as Text).data;
             // Ignore editor caret placeholders, but retain the offsets of real characters.
-            for (const match of value.matchAll(/[^\u200b\u200d\ufeff]+/gu)) {
+            for (const match of value.matchAll(/[^\u200b\ufeff]+/gu)) {
                 const start = text.length;
                 text += match[0];
                 segments.push({ node: node as Text, start, end: text.length, offset: match.index! });
@@ -69,6 +69,7 @@ export function setNoteSearchHighlights(root: HTMLElement, query: string) {
     CSS.highlights.delete(NOTE_SEARCH_HIGHLIGHT);
     if (!query.trim()) return;
     const ranges = Array.from(root.querySelectorAll<HTMLElement>('[data-note-editor]'))
+        .filter(editor => !editor.closest('[hidden]'))
         .flatMap(editor => getNoteSearchRanges(editor, query));
     CSS.highlights.set(NOTE_SEARCH_HIGHLIGHT, new Highlight(...ranges));
 }

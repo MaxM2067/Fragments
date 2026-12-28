@@ -54,8 +54,9 @@ const NoteBlock: React.FC<{
     onFocus: (controller: NoteUndoController) => void;
     onBlur: () => void;
     onUndoChange: (canUndo: boolean) => void;
+    hidden?: boolean;
     placeholder?: string;
-}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, placeholder = "Write your thoughts here..." }) => {
+}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, hidden = false, placeholder = "Write your thoughts here..." }) => {
     const { editorRef: blockRef, controller, sync, record, breakGroup } = useNoteUndo(onUndoChange);
 
     useEffect(() => {
@@ -77,7 +78,7 @@ const NoteBlock: React.FC<{
     }, [content]);
 
     return (
-        <div className="mb-6 space-y-2">
+        <div hidden={hidden} className="mb-6 space-y-2">
             <div className="flex items-center justify-between px-1">
                 <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
                     {label}
@@ -197,11 +198,11 @@ const HabitDetail: React.FC<Props> = ({
         if (activeTab !== 'notes') setSearchOpen(false);
     }, [activeTab]);
 
-    const searchableNotes = useMemo(() => Object.fromEntries(
-        Object.entries(allNotes).map(([date, html]) => [date, getNoteSearchText(html)])
-    ), [allNotes]);
+    const searchableNotes = useMemo<Record<string, string>>(() => searchActive ? Object.fromEntries(
+        Object.entries(allNotes as Record<string, string>).map(([date, html]) => [date, getNoteSearchText(html)])
+    ) : {}, [allNotes, searchActive]);
     const matchingDates = useMemo(() => new Set(
-        searchTerm ? Object.entries(searchableNotes)
+        searchTerm ? Object.entries(searchableNotes as Record<string, string>)
             .filter(([, text]) => findNoteMatches(text, searchTerm).length > 0)
             .map(([date]) => date) : []
     ), [searchableNotes, searchTerm]);
@@ -480,7 +481,7 @@ const HabitDetail: React.FC<Props> = ({
                 <div className="flex items-center gap-2">
                     {activeTab === 'notes' && (
                         <button type="button" aria-label="Search notes" title="Search notes" aria-expanded={searchOpen}
-                            onClick={() => setSearchOpen(true)}
+                            onClick={event => { event.stopPropagation(); setSearchOpen(true); }}
                             className={`w-11 h-11 grid place-items-center rounded-block border active:scale-95 ${searchActive
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-card text-slate-600 border-[var(--color-border)]'}`}>
                             <Search size={20} />
@@ -556,8 +557,9 @@ const HabitDetail: React.FC<Props> = ({
                                 )}
                                 {notesLoaded && <div className="space-y-2">
                                     {/* Today's Block */}
-                                    {(!searchActive || matchingDates.has(today) || editingDate === today) && <NoteBlock
+                                    <NoteBlock
                                         key={today}
+                                        hidden={searchActive && !matchingDates.has(today) && editingDate !== today}
                                         date={today}
                                         label="Today's Notes"
                                         content={allNotes[today] ?? habit.notesTemplate ?? ''}
@@ -566,15 +568,16 @@ const HabitDetail: React.FC<Props> = ({
                                         onBlur={blurNote}
                                         onUndoChange={setCanUndo}
                                         placeholder="Add a fragment of your day..."
-                                    />}
+                                    />
 
                                     {/* Historical Blocks */}
                                     {Array.from(historyDates)
-                                        .filter(date => date !== today && date !== 'legacy' && (!searchActive || matchingDates.has(date) || date === editingDate))
+                                        .filter(date => date !== today && date !== 'legacy')
                                         .sort((a, b) => b.localeCompare(a)) // Latest first
                                         .map(date => (
                                             <NoteBlock
                                                 key={date}
+                                                hidden={searchActive && !matchingDates.has(date) && editingDate !== date}
                                                 date={date}
                                                 label={formatDateStringForDisplay(
                                                     date,
@@ -591,9 +594,10 @@ const HabitDetail: React.FC<Props> = ({
                                     }
 
                                     {/* Legacy Block */}
-                                    {historyDates.has('legacy') && (!searchActive || matchingDates.has('legacy') || editingDate === 'legacy') && (
+                                    {historyDates.has('legacy') && (
                                         <NoteBlock
                                             date="legacy"
+                                            hidden={searchActive && !matchingDates.has('legacy') && editingDate !== 'legacy'}
                                             label="Older Notes"
                                             content={allNotes.legacy || ''}
                                             onChange={handleNoteChange}
