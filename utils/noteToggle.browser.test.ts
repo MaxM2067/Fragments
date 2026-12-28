@@ -1,6 +1,6 @@
 // DOM regression tests, run in a browser or a DOM implementation with Selection/Range.
 import { applyRichTextCommand } from './richTextCommands';
-import { bindNoteToggles } from './noteToggle';
+import { bindNoteToggles, normalizeNoteToggles } from './noteToggle';
 import { hasNoteContent } from './notes';
 import { captureNoteSnapshot, NoteUndoHistory, restoreNoteSnapshot } from './noteUndo';
 
@@ -192,6 +192,75 @@ test('keyboard Enter uses the same beforeinput path and Undo restores the origin
     restoreNoteSnapshot(editor, history.undo()!);
     equal(editor.innerHTML, snapshot.html);
     equal(editor.querySelectorAll('.note-toggle').length, 1);
+});
+
+test('six consecutive toggles stay independent, including a browser-normalized caret', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    for (let i = 0; i < 6; i++) {
+        const block = editor.querySelectorAll<HTMLElement>(':scope > .note-toggle')[i];
+        const title = block.querySelector<HTMLElement>('.note-toggle-title')!;
+        title.textContent = 'Heading ' + (i + 1);
+        block.querySelector<HTMLElement>('.note-toggle-body')!.textContent = 'Body ' + (i + 1);
+        input();
+        if (i < 5) {
+            select(block, 1);
+            if (i % 2) applyRichTextCommand('insertToggle');
+            else equal(beforeInput('insertParagraph'), false);
+        }
+    }
+    const blocks = editor.querySelectorAll<HTMLElement>(':scope > .note-toggle');
+    equal(blocks.length, 6);
+    blocks.forEach((block, i) => {
+        const heading = block.querySelector<HTMLElement>('.note-toggle-heading')!;
+        const title = block.querySelector<HTMLElement>('.note-toggle-title')!;
+        const body = block.querySelector<HTMLElement>('.note-toggle-body')!;
+        const trigger = block.querySelector<HTMLElement>('.note-toggle-trigger')!;
+        equal(title.textContent, 'Heading ' + (i + 1));
+        trigger.click();
+        equal(body.hidden, true);
+        trigger.click();
+        equal(body.hidden, false);
+        // Some mobile selections include the outer heading boundary.
+        selection.setBaseAndExtent(heading, 1, block, 1);
+        equal(beforeInput('deleteContentBackward'), false);
+        equal(title.textContent, '');
+        equal(body.textContent, 'Body ' + (i + 1));
+        trigger.click();
+        equal(body.hidden, true);
+    });
+    equal(normalizeNoteToggles(editor), false);
+});
+test('malformed saved toggles regain an editable title and working disclosure control', () => {
+    editor.innerHTML = '<div class="note-toggle"><div class="note-toggle-heading"><button class="note-toggle-trigger" aria-expanded="false" contenteditable="false">Extra</button><div class="note-toggle-title" contenteditable="false"><b>Saved heading</b></div></div></div><div class="note-toggle"><div class="note-toggle-body" hidden><i>Saved body</i></div></div>';
+    equal(normalizeNoteToggles(editor), true);
+    const blocks = editor.querySelectorAll<HTMLElement>(':scope > .note-toggle');
+    equal(blocks.length, 2);
+    const title = blocks[0].querySelector<HTMLElement>('.note-toggle-title')!;
+    equal(title.querySelector('b')!.textContent, 'Saved heading');
+    equal(title.textContent, 'Saved headingExtra');
+    equal(title.hasAttribute('contenteditable'), false);
+    for (const block of blocks) {
+        const body = block.querySelector<HTMLElement>(':scope > .note-toggle-body')!;
+        const trigger = block.querySelector<HTMLElement>('.note-toggle-trigger')!;
+        equal(body.hidden, true);
+        trigger.click();
+        equal(body.hidden, false);
+    }
+    equal(blocks[1].querySelector('i')!.textContent, 'Saved body');
+    equal(normalizeNoteToggles(editor), false);
+});
+test('typing at the outer heading boundary does not create a broken field', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const block = get('.note-toggle');
+    get('.note-toggle-title').textContent = 'Heading';
+    select(block, 1);
+    equal(editor.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: '!' })), false);
+    equal(get('.note-toggle-title').textContent, 'Heading!');
+    equal(block.children.length, 2);
 });
 
 unbind();

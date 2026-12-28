@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
-import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Calendar, Gem, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Calendar, Gem, RotateCcw, Search, X, ListCollapse, LayoutGrid, ChevronDown, ChevronUp } from 'lucide-react';
 import {
     getWeekDaysInTimezone,
     getMonthCalendarInTimezone,
@@ -10,9 +10,10 @@ import {
     parseDateString
 } from '../utils/dateUtils';
 import { hasNoteContent, readNotes } from '../utils/notes';
-import { clearNoteSearchHighlights, findNoteMatches, getNoteSearchText, setNoteSearchHighlights } from '../utils/noteSearch';
+import { clearNoteSearchHighlights, findNoteMatches, getNoteSearchRanges, getNoteSearchText, setNoteSearchHighlights } from '../utils/noteSearch';
 import { bindChecklist } from '../utils/noteChecklist';
-import { bindNoteToggles } from '../utils/noteToggle';
+import { isNoteDetailView, isNoteExpanded, type NoteDetailView } from '../utils/noteView';
+import { bindNoteToggles, normalizeNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
 import NoteToolbar from './NoteToolbar';
@@ -55,8 +56,12 @@ const NoteBlock: React.FC<{
     onBlur: () => void;
     onUndoChange: (canUndo: boolean) => void;
     hidden?: boolean;
+    view: NoteDetailView;
+    expanded: boolean;
+    searchTerm: string;
+    onToggleExpanded: () => void;
     placeholder?: string;
-}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, hidden = false, placeholder = "Write your thoughts here..." }) => {
+}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, hidden = false, view, expanded, searchTerm, onToggleExpanded, placeholder = "Write your thoughts here..." }) => {
     const { editorRef: blockRef, controller, sync, record, breakGroup } = useNoteUndo(onUndoChange);
 
     useEffect(() => {
@@ -71,15 +76,37 @@ const NoteBlock: React.FC<{
     useEffect(() => {
         if (blockRef.current && document.activeElement !== blockRef.current && blockRef.current.innerHTML !== content) {
             blockRef.current.innerHTML = content;
+            normalizeNoteToggles(blockRef.current);
             sync();
         } else if (blockRef.current && !blockRef.current.innerHTML && !content && document.activeElement !== blockRef.current) {
             sync();
         }
     }, [content]);
 
+    const compact = view !== 'notes';
+    const preview = compact && !expanded;
+
+    // If a search hit is below the preview, show the first match without
+    // modifying the stored note or expanding every search result.
+    useEffect(() => {
+        const editor = blockRef.current;
+        if (!editor) return;
+        if (editor.scrollTop) editor.scrollTop = 0;
+        if (!preview || hidden || !searchTerm) return;
+        const match = getNoteSearchRanges(editor, searchTerm)[0];
+        if (!match) return;
+        const bounds = editor.getBoundingClientRect();
+        const hit = match.getBoundingClientRect();
+        if (hit.bottom > bounds.bottom) {
+            editor.scrollTop = Math.max(0, hit.top - bounds.top - 8);
+        }
+    }, [view, preview, hidden, searchTerm, content]);
+
     return (
-        <div hidden={hidden} className="mb-6 space-y-2">
-            <div className="flex items-center justify-between px-1">
+        <div hidden={hidden} data-note-expanded={expanded} className={compact
+            ? `note-compact-card ${preview ? 'note-card-preview' : 'note-card-expanded'}`
+            : 'mb-6 space-y-2'}>
+            <div className="note-card-date flex items-center justify-between gap-1 px-1">
                 <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
                     {label}
                 </div>
@@ -90,7 +117,8 @@ const NoteBlock: React.FC<{
             <div
                 ref={blockRef}
                 data-note-editor
-                contentEditable
+                contentEditable={!preview}
+                inert={preview || undefined}
                 suppressContentEditableWarning
                 onInput={(e) => {
                     record();
@@ -101,14 +129,22 @@ const NoteBlock: React.FC<{
                     breakGroup();
                     if (e.currentTarget.innerHTML !== content) {
                         e.currentTarget.innerHTML = content;
+                        normalizeNoteToggles(e.currentTarget);
                         sync();
                     }
                     onBlur();
                 }}
                 onFocus={() => onFocus(controller)}
-                className="w-full min-h-[100px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
+                className="note-editor-field w-full min-h-[100px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
                 placeholder={placeholder}
             />
+            {compact && <button type="button" aria-expanded={expanded}
+                aria-label={`${expanded ? 'Show less' : 'Show more'}: ${label}`}
+                onClick={onToggleExpanded}
+                className="note-preview-toggle flex items-center justify-center gap-1 w-full text-xs font-semibold active:scale-95">
+                {expanded ? 'Show less' : 'Show more'}
+                {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>}
         </div>
     );
 };
@@ -126,7 +162,17 @@ const HabitDetail: React.FC<Props> = ({
     onEdit,
     onResetDayCounter
 }) => {
-    const [activeTab, setActiveTab] = useState<'notes' | 'stats'>('notes');
+    const [activeTab, setActiveTab] = useState<NoteDetailView>('notes');
+    const [expandedDate, setExpandedDate] = useState<string | null>(null);
+    const isNotesView = activeTab !== 'stats';
+    const isCompactView = isNotesView && activeTab !== 'notes';
+    const selectView = (view: NoteDetailView) => {
+        if (view === activeTab) return;
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.isContentEditable) active.blur();
+        setExpandedDate(null);
+        setActiveTab(view);
+    };
     const [showFullMonth, setShowFullMonth] = useState(false);
     const [prefsLoaded, setPrefsLoaded] = useState(false);
 
@@ -134,11 +180,11 @@ const HabitDetail: React.FC<Props> = ({
         let isCancelled = false;
         const loadPrefs = async () => {
             const [savedTab, savedFullMonth] = await Promise.all([
-                getStorageValue<'notes' | 'stats' | string>(STORAGE_KEYS.detailTab),
+                getStorageValue<unknown>(STORAGE_KEYS.detailTab),
                 getStorageValue<boolean | string>(STORAGE_KEYS.showFullMonth),
             ]);
             if (isCancelled) return;
-            if (savedTab === 'notes' || savedTab === 'stats') {
+            if (isNoteDetailView(savedTab)) {
                 setActiveTab(savedTab);
             }
             if (typeof savedFullMonth === 'boolean') {
@@ -169,7 +215,7 @@ const HabitDetail: React.FC<Props> = ({
         return { year: now.getFullYear(), month: now.getMonth() + 1 };
     });
 
-    const { notesRef, headerRef, toolbarRef, isFocused, handleFocus, handleBlur } = useNoteKeyboard(activeTab === 'notes');
+    const { notesRef, headerRef, toolbarRef, isFocused, handleFocus, handleBlur } = useNoteKeyboard(isNotesView);
 
     // --- Notes Logic ---
     const [allNotes, setAllNotes] = useState<Record<string, string>>({});
@@ -178,11 +224,11 @@ const HabitDetail: React.FC<Props> = ({
     const [searchQuery, setSearchQuery] = useState('');
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchTerm = searchQuery.trim();
-    const searchActive = activeTab === 'notes' && !!searchTerm;
+    const searchActive = isNotesView && !!searchTerm;
 
     // Close the field, not the active search, on a tap or focus outside the header.
     useEffect(() => {
-        if (!searchOpen || activeTab !== 'notes') return;
+        if (!searchOpen || !isNotesView) return;
         const closeOutside = (event: Event) => {
             if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setSearchOpen(false);
         };
@@ -192,11 +238,11 @@ const HabitDetail: React.FC<Props> = ({
             document.removeEventListener('click', closeOutside);
             document.removeEventListener('focusin', closeOutside);
         };
-    }, [searchOpen, activeTab, headerRef]);
+    }, [searchOpen, isNotesView, headerRef]);
 
     useEffect(() => {
-        if (activeTab !== 'notes') setSearchOpen(false);
-    }, [activeTab]);
+        if (!isNotesView) setSearchOpen(false);
+    }, [isNotesView]);
 
     const searchableNotes = useMemo<Record<string, string>>(() => searchActive ? Object.fromEntries(
         Object.entries(allNotes as Record<string, string>).map(([date, html]) => [date, getNoteSearchText(html)])
@@ -222,6 +268,13 @@ const HabitDetail: React.FC<Props> = ({
     };
 
     const [editingDate, setEditingDate] = useState<string | null>(null);
+    const toggleExpandedNote = (date: string) => {
+        // On touch browsers a button click may not blur the current editor.
+        // Close it explicitly before collapsing or opening another card.
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.isContentEditable && notesRef.current?.contains(active)) active.blur();
+        setExpandedDate(isNoteExpanded(activeTab, date, expandedDate, editingDate) ? null : date);
+    };
     const activeUndo = useRef<NoteUndoController | null>(null);
     const [canUndo, setCanUndo] = useState(false);
 
@@ -430,7 +483,7 @@ const HabitDetail: React.FC<Props> = ({
         <div className="habit-detail flex flex-col select-none pb-6">
             {/* Sticky Header — Matches HabitForm style */}
             <div ref={headerRef} className="screen-header detail-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
-                {searchOpen && activeTab === 'notes' ? (
+                {searchOpen && isNotesView ? (
                     <div className="note-search-field flex items-center gap-1 w-full min-w-0">
                         <button type="button" aria-label="Close search" title="Close search"
                             onClick={() => setSearchOpen(false)}
@@ -479,7 +532,7 @@ const HabitDetail: React.FC<Props> = ({
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    {activeTab === 'notes' && (
+                    {isNotesView && (
                         <button type="button" aria-label="Search notes" title="Search notes" aria-expanded={searchOpen}
                             onClick={event => { event.stopPropagation(); setSearchOpen(true); }}
                             className={`w-11 h-11 grid place-items-center rounded-block border active:scale-95 ${searchActive
@@ -510,35 +563,26 @@ const HabitDetail: React.FC<Props> = ({
 
             {/* Tabs */}
             <div>
-                <div className="segmented-control" role="group" aria-label={taskMode ? "Task detail view" : "Habit detail view"}>
-                    <button
-                        aria-pressed={activeTab === 'notes'}
-                        onClick={() => setActiveTab('notes')}
-                        className={`flex-1 flex items-center justify-center gap-2 ${activeTab === 'notes'
-                            ? 'segment-active'
-                            : 'text-slate-500 hover:text-slate-700'
-                            }`}
-                    >
-                        <List size={18} strokeWidth={activeTab === 'notes' ? 3 : 2} />
-                        Notes
-                    </button>
-                    <button
-                        aria-pressed={activeTab === 'stats'}
-                        onClick={() => setActiveTab('stats')}
-                        className={`flex-1 flex items-center justify-center gap-2 ${activeTab === 'stats'
-                            ? 'segment-active'
-                            : 'text-slate-500 hover:text-slate-700'
-                            }`}
-                    >
-                        <BarChart2 size={18} strokeWidth={activeTab === 'stats' ? 3 : 2} />
-                        Stats
-                    </button>
+                <div className="segmented-control note-view-tabs" role="group" aria-label={taskMode ? "Task detail view" : "Habit detail view"}>
+                    {([
+                        { value: 'notes', label: 'Notes', title: 'Full notes', icon: List },
+                        { value: 'notes-preview', label: 'Preview', title: 'Compact notes', icon: ListCollapse },
+                        { value: 'notes-grid', label: 'Grid', title: 'Notes grid', icon: LayoutGrid },
+                        { value: 'stats', label: 'Stats', title: 'Statistics', icon: BarChart2 },
+                    ] as const).map(({ value, label, title, icon: Icon }) => (
+                        <button key={value} type="button" title={title} aria-label={title}
+                            aria-pressed={activeTab === value} onClick={() => selectView(value)}
+                            className="flex items-center justify-center gap-1 min-w-0">
+                            <Icon size={16} strokeWidth={activeTab === value ? 2.7 : 2} />
+                            {label}
+                        </button>
+                    ))}
                 </div>
             </div>
 
             <div className="flex-1 pb-4">
 
-                    {activeTab === 'notes' ? (
+                    {isNotesView ? (
                         <div
                             key="notes"
                             ref={notesRef}
@@ -555,12 +599,17 @@ const HabitDetail: React.FC<Props> = ({
                                         </button>}
                                     </div>
                                 )}
-                                {notesLoaded && <div className="space-y-2">
+                                {notesLoaded && <div className={activeTab === 'notes-grid' ? 'note-compact-collection note-tile-collection'
+                                    : isCompactView ? 'note-compact-collection' : 'space-y-2'}>
                                     {/* Today's Block */}
                                     <NoteBlock
                                         key={today}
                                         hidden={searchActive && !matchingDates.has(today) && editingDate !== today}
                                         date={today}
+                                        view={activeTab}
+                                        expanded={isNoteExpanded(activeTab, today, expandedDate, editingDate)}
+                                        searchTerm={searchActive ? searchTerm : ''}
+                                        onToggleExpanded={() => toggleExpandedNote(today)}
                                         label="Today's Notes"
                                         content={allNotes[today] ?? habit.notesTemplate ?? ''}
                                         onChange={handleNoteChange}
@@ -579,6 +628,10 @@ const HabitDetail: React.FC<Props> = ({
                                                 key={date}
                                                 hidden={searchActive && !matchingDates.has(date) && editingDate !== date}
                                                 date={date}
+                                                view={activeTab}
+                                                expanded={isNoteExpanded(activeTab, date, expandedDate, editingDate)}
+                                                searchTerm={searchActive ? searchTerm : ''}
+                                                onToggleExpanded={() => toggleExpandedNote(date)}
                                                 label={formatDateStringForDisplay(
                                                     date,
                                                     Intl.DateTimeFormat().resolvedOptions().locale || 'en-US',
@@ -597,6 +650,10 @@ const HabitDetail: React.FC<Props> = ({
                                     {historyDates.has('legacy') && (
                                         <NoteBlock
                                             date="legacy"
+                                            view={activeTab}
+                                            expanded={isNoteExpanded(activeTab, 'legacy', expandedDate, editingDate)}
+                                            searchTerm={searchActive ? searchTerm : ''}
+                                            onToggleExpanded={() => toggleExpandedNote('legacy')}
                                             hidden={searchActive && !matchingDates.has('legacy') && editingDate !== 'legacy'}
                                             label="Older Notes"
                                             content={allNotes.legacy || ''}

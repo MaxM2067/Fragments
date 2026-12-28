@@ -50,6 +50,14 @@ test('registering and clearing highlights never changes saved HTML', () => {
     equal(editor.innerHTML, html);
 });
 
+test('read-only preview remains searchable while noneditable internal controls are excluded', () => {
+    editor.contentEditable = 'false';
+    editor.innerHTML = '<b>cof</b>fee <button contenteditable="false">control</button>';
+    equal(getNoteSearchRanges(editor, 'coffee')[0].toString(), 'coffee');
+    equal(getNoteSearchRanges(editor, 'control').length, 0);
+    editor.contentEditable = 'true';
+});
+
 const output = document.createElement('pre');
 output.textContent = results.join('\n');
 document.body.append(output);

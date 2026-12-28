@@ -6,7 +6,7 @@ import { ICONS } from '../constants';
 import IconPicker from './IconPicker';
 import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Trash2, Plus } from 'lucide-react';
 import { bindChecklist } from '../utils/noteChecklist';
-import { bindNoteToggles } from '../utils/noteToggle';
+import { bindNoteToggles, normalizeNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
 import { useNoteUndo } from '../hooks/useNoteUndo';
@@ -90,6 +90,7 @@ const HabitForm: React.FC<Props> = ({
   React.useEffect(() => {
     if (templateRef.current) {
       if (templateRef.current.innerHTML !== notesTemplate) templateRef.current.innerHTML = notesTemplate;
+      if (normalizeNoteToggles(templateRef.current)) setNotesTemplate(templateRef.current.innerHTML);
       syncTemplate();
     }
     setCanUndoTemplate(false);

@@ -32,7 +32,7 @@ function indexNote(root: Node) {
             }
             return;
         }
-        if (node instanceof Element && node.matches('script, style, template, [contenteditable="false"]')) return;
+        if (node instanceof Element && (node.matches('script, style, template') || (node !== root && node.matches('[contenteditable="false"]')))) return;
         const block = node instanceof Element && (blockTags.has(node.tagName) || node.tagName === 'BR');
         if (block) boundary();
         for (const child of node.childNodes) visit(child);
