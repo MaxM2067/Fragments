@@ -67,6 +67,9 @@ const App: React.FC = () => {
   const { announce, stopSpeech, pauseSpeech, stopAllSpeech, releasePausedMedia, audioStatuses, playMedia, getMediaElapsed, getResumeElapsed, retryAudio } = useIntervalSpeech(habits, activeTimers, intervalSpeech);
   const mediaTimerActions = useRef({ play: (_id: string) => {}, pause: (_id: string) => {} });
 
+  const taskMediaAction = useRef((_id: string, _date: string, _running: boolean) => {});
+  const taskMediaTarget = useRef<{ id: string; dueDate: string } | null>(null);
+
   // Derive activeHabitIds set for child components
   const activeHabitIds = useMemo(() => new Set(Object.keys(activeTimers)), [activeTimers]);
 
@@ -343,12 +346,12 @@ const App: React.FC = () => {
       timer.endElapsed = nextIntervalEnd(currentElapsed, duration);
       timer.date = date;
       if (audioStatuses[habitId] === 'preparing') return;
-      if (!playMedia(habit, timer,
-        () => mediaTimerActions.current.play(habitId),
-        () => mediaTimerActions.current.pause(habitId))) {
-        stopSpeech(habitId);
-        announce(habit, timer);
-      }
+    }
+    if (!playMedia(habit, timer,
+      () => mediaTimerActions.current.play(habitId),
+      () => mediaTimerActions.current.pause(habitId)) && duration) {
+      stopSpeech(habitId);
+      announce(habit, timer);
     }
     replaceActiveTimers({ ...activeTimersRef.current, [habitId]: timer });
     setSelectedTimer({ kind: 'habit', id: habitId });
@@ -364,6 +367,7 @@ const App: React.FC = () => {
   });
 
   const updateHabitProgress = (habitId: string, update: Partial<DailyProgress>) => {
+    if (!activeTimersRef.current[habitId]) stopSpeech(habitId);
     const rate = habits.find(habit => habit.id === habitId)?.rewardValue || 1;
     setLogs(prev => updateHabitLog(prev, today, habitId, update, rate));
   };
@@ -508,13 +512,13 @@ const App: React.FC = () => {
 
   const handleSkipHabit = (habitId: string) => {
     const existingProgress = currentLog.progress[habitId];
-    if (!existingProgress?.skipped && getHabitIntervalDuration(habits.find(h => h.id === habitId))) stopTimer(habitId);
+    if (!existingProgress?.skipped) stopTimer(habitId);
     updateHabitProgress(habitId, { skipped: !existingProgress?.skipped });
   };
 
   const saveHabit = (habit: Habit) => {
     const previous = habits.find(h => h.id === habit.id);
-    if (previous && (previous.habitType === 'interval_timer' || habit.habitType === 'interval_timer')) {
+    if (previous) {
       stopTimer(habit.id);
     }
     if (previous) setLogs(prev => revalueHabitHistory(prev, previous, habit));
@@ -557,9 +561,40 @@ const App: React.FC = () => {
     }
   };
 
-  const toggleTaskTimer = (id: string, dueDate: string) => {
-    if (!taskState.records[id]?.[dueDate]?.timerStartedAt) setSelectedTimer({ kind: 'task', id, dueDate });
-    taskState.toggleTimer(id, dueDate);
+  const setTaskTimerRunning = (id: string, dueDate: string, running: boolean) => {
+    const task = taskState.tasks.find(item => item.id === id);
+    if (!task) return;
+    const occurrence = taskState.records[id]?.[dueDate];
+    if (running === !!occurrence?.timerStartedAt) return;
+    if (running) {
+      const target = { id, dueDate };
+      taskMediaTarget.current = target;
+      const entry = { startedAt: Date.now(), accumulatedTime: occurrence?.elapsedTime ?? 0 };
+      playMedia(task, entry,
+        () => taskMediaAction.current(id, dueDate, true),
+        () => taskMediaAction.current(id, dueDate, false));
+      setSelectedTimer({ kind: 'task', ...target });
+    } else {
+      pauseSpeech(id);
+    }
+    taskState.setTimerRunning(id, dueDate, running);
+  };
+
+  const toggleTaskTimer = (id: string, dueDate: string) =>
+    setTaskTimerRunning(id, dueDate, !taskState.records[id]?.[dueDate]?.timerStartedAt);
+
+  useLayoutEffect(() => {
+    taskMediaAction.current = setTaskTimerRunning;
+    const target = taskMediaTarget.current;
+    if (target && !taskState.records[target.id]?.[target.dueDate]?.timerStartedAt) {
+      pauseSpeech(target.id);
+    }
+  });
+
+  const changeTaskCompletion = (id: string, dueDate: string, increment: boolean) => {
+    if (taskMediaTarget.current?.id === id && taskMediaTarget.current.dueDate === dueDate) stopSpeech(id);
+    if (increment) taskState.increment(id, dueDate);
+    else taskState.decrement(id, dueDate);
   };
 
   const renderTimerPlayer = () => {
@@ -605,18 +640,18 @@ const App: React.FC = () => {
       case 'tasks':
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <Tasks
           tasks={taskState.tasks} records={taskState.records} categories={taskCategories} today={today} weekStart={userWeekStart}
-          onIncrement={taskState.increment} onDecrement={taskState.decrement} onToggleTimer={toggleTaskTimer}
+          onIncrement={(id, date) => changeTaskCompletion(id, date, true)} onDecrement={(id, date) => changeTaskCompletion(id, date, false)} onToggleTimer={toggleTaskTimer}
           onViewDetail={(id, dueDate, readOnly) => { setViewingTask({ id, dueDate, readOnly }); setView('task-detail'); }} />;
       case 'add-task':
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <TaskForm
           key={editingTaskId || 'new-task'} task={taskState.tasks.find(t => t.id === editingTaskId)}
           categories={taskCategories} today={today} weekStart={userWeekStart}
-          onSave={(task: Task) => { taskState.saveTask(task); setEditingTaskId(null); setView('tasks'); }}
+          onSave={(task: Task) => { stopSpeech(task.id); taskState.saveTask(task); setEditingTaskId(null); setView('tasks'); }}
           onCancel={() => { setEditingTaskId(null); setView('tasks'); }}
           onDelete={id => {
             const task = taskState.tasks.find(t => t.id === id);
             if (!task || !window.confirm(`Delete “${task.name}”? This cannot be undone.`)) return;
-            taskState.deleteTask(id); setEditingTaskId(null); setViewingTask(null); setView('tasks');
+            stopSpeech(id); taskState.deleteTask(id); setEditingTaskId(null); setViewingTask(null); setView('tasks');
           }} />;
       case 'task-detail': {
         if (!viewingTask) return null;
@@ -627,8 +662,8 @@ const App: React.FC = () => {
         return <HabitDetail today={today} taskMode key={task.id} habit={task} category={taskCategories.find(c => c.id === task.categoryId)}
           headerActions={!readOnly && task.habitType !== 'day_counter' && (
             <HabitActions header habit={task} progress={occurrence} isRunning={!!occurrence?.timerStartedAt}
-              onToggleTimer={() => toggleTaskTimer(id, dueDate)} onIncrementCompletion={() => taskState.increment(id, dueDate)}
-              onDecrementCompletion={() => taskState.decrement(id, dueDate)} />
+              onToggleTimer={() => toggleTaskTimer(id, dueDate)} onIncrementCompletion={() => changeTaskCompletion(id, dueDate, true)}
+              onDecrementCompletion={() => changeTaskCompletion(id, dueDate, false)} />
           )}
           logs={taskLogs} userTimezone={userTimezone} userWeekStart={userWeekStart}
           onBack={() => setView('tasks')} onEdit={id => { setEditingTaskId(id); setView('add-task'); }} />;

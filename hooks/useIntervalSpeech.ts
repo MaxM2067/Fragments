@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Habit, HabitTimerEntry, IntervalTimer } from '../types';
-import { getHabitIntervalDuration, getIntervalPhase, intervalSessionElapsed } from '../utils/intervalTimer';
-import { buildIntervalAudio, cueLanguage, createIntervalClip } from '../utils/intervalAudio';
+import { getHabitIntervalDuration, getIntervalPhase, intervalSessionElapsed, timerGoalSeconds } from '../utils/intervalTimer';
+import { buildIntervalAudio, cueLanguage, createIntervalClip, pcmToWav, INTERVAL_SAMPLE_RATE } from '../utils/intervalAudio';
 import type { IntervalSpeechSettings } from '../utils/intervalVoices';
 import { getStorageValue, removeStorageValue, setStorageValue } from '../utils/storage';
+import { TIMER_MAX_DURATION_SECONDS } from '../constants';
 import { THREE_D_ICON_ASSETS } from '../iconAssets';
 import { FLAG_ICON_ASSETS } from '../flagAssets';
 
@@ -27,6 +28,10 @@ type MediaPlayback = {
 // Pause at the workout boundary before the file ends, so Android can keep the
 // paused media controls available for replay. The tail never counts as progress.
 const REPLAY_PADDING_SECONDS = 10;
+
+// Loop a short local silent track to acquire native media controls. Ordinary
+// timers keep their timestamp clock, including when another timer takes focus.
+let silentTrack: Blob | undefined;
 
 const cacheKey = (id: string) => `habitly_interval_audio_${id}`;
 
@@ -66,17 +71,23 @@ function setPlaybackSession(active: boolean) {
 
 function mediaPosition(playback: MediaPlayback): number {
   const { audio, duration, initialPosition } = playback;
+  if (audio.loop) {
+    const seconds = playback.running ? Math.max(0, Date.now() - playback.entry.startedAt) / 1000 : 0;
+    return Math.min(duration, initialPosition + seconds);
+  }
   const position = audio.readyState === 0 ? initialPosition : audio.currentTime;
   return Math.min(duration, Math.max(0, Number.isFinite(position) ? position : 0));
 }
 
 function syncMediaPosition(playback: MediaPlayback) {
   if (!('mediaSession' in navigator)) return;
+  const position = mediaPosition(playback);
+  const goal = timerGoalSeconds(playback.habit);
   navigator.mediaSession.playbackState = playback.running ? 'playing' : 'paused';
   navigator.mediaSession.setPositionState?.({
-    duration: playback.duration,
+    duration: playback.audio.loop && goal > position ? Math.min(goal, playback.duration) : playback.duration,
     playbackRate: 1,
-    position: mediaPosition(playback),
+    position,
   });
 }
 
@@ -89,7 +100,7 @@ function configureMediaSession(playback?: MediaPlayback) {
     if (typeof MediaMetadata !== 'undefined') mediaSession.metadata = new MediaMetadata({
       title: playback.habit.name,
       artist: 'Fragments',
-      album: 'Interval timer',
+      album: playback.audio.loop ? 'Timer' : 'Interval timer',
       artwork: [{ src: icon?.src || '/icon-512.png' }],
     });
     syncMediaPosition(playback);
@@ -150,6 +161,8 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
       stopSpeech(id);
       return;
     }
+    if (!playback.running) return;
+    if (playback.audio.loop) playback.initialPosition = mediaPosition(playback);
     playback.running = false;
     playback.audio.pause();
     syncMediaPosition(playback);
@@ -209,7 +222,7 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
 
   const getMediaElapsed = useCallback((id: string) => {
     const playback = sessions.current.get(id);
-    if (!playback) return undefined;
+    if (!playback || playback.audio.loop) return undefined;
     return playback.entry.endElapsed! - playback.duration + Math.floor(mediaPosition(playback));
   }, []);
 
@@ -222,42 +235,48 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
   // The platform media player can continue advancing it even when page JS is suspended.
   const playMedia = useCallback((habit: Habit, entry: HabitTimerEntry, onPlay: () => void, onStop: () => void): boolean => {
     const item = prepared.current.get(habit.id);
-    const duration = getHabitIntervalDuration(habit);
-    if (!item?.track || !duration || entry.endElapsed === undefined) return false;
+    const interval = getHabitIntervalDuration(habit);
+    const duration = interval || TIMER_MAX_DURATION_SECONDS;
+    if (!interval && !('mediaSession' in navigator)) return false;
+    const track = interval ? item?.track : (silentTrack ??= pcmToWav(new Blob([new Uint8Array(8 * INTERVAL_SAMPLE_RATE * 2)])));
+    if (!track || (interval && entry.endElapsed === undefined)) return false;
     const previousOwner = mediaOwner.current;
-    if (previousOwner && previousOwner.habit.id !== habit.id && !previousOwner.running) stopSpeech(previousOwner.habit.id);
+    if (previousOwner && previousOwner.habit.id !== habit.id && (!previousOwner.running || previousOwner.audio.loop)) stopSpeech(previousOwner.habit.id);
     let session = sessions.current.get(habit.id);
-    if (session?.track !== item.track) {
+    if (session?.track !== track) {
       stopSpeech(habit.id);
       session = undefined;
     }
-    const position = intervalSessionElapsed(entry.accumulatedTime, duration, true);
+    const position = interval ? intervalSessionElapsed(entry.accumulatedTime, duration, true) : Math.min(duration, entry.accumulatedTime);
     if (!session) {
-      const url = URL.createObjectURL(item.track);
-      session = { habit, audio: new Audio(url), url, track: item.track, entry, duration, initialPosition: position, running: true, onPlay, onStop };
+      const url = URL.createObjectURL(track);
+      session = { habit, audio: new Audio(url), url, track, entry, duration, initialPosition: position, running: true, onPlay, onStop };
     }
     Object.assign(session, { habit, entry, duration, initialPosition: position, running: true, onPlay, onStop });
     const playback = session;
     const { audio } = playback;
     sessions.current.set(habit.id, session);
-    try {
-      audio.currentTime = position;
-    } catch {
-      audio.addEventListener('loadedmetadata', () => {
-        if (sessions.current.get(habit.id) === playback && playback.entry === entry) audio.currentTime = position;
-      }, { once: true });
+    audio.loop = !interval;
+    if (interval) {
+      try {
+        audio.currentTime = position;
+      } catch {
+        audio.addEventListener('loadedmetadata', () => {
+          if (sessions.current.get(habit.id) === playback && playback.entry === entry) audio.currentTime = position;
+        }, { once: true });
+      }
     }
     const stopped = () => {
       if (sessions.current.get(habit.id) === playback && playback.entry === entry && playback.running) playback.onStop();
     };
     const failed = () => {
       if (sessions.current.get(habit.id) !== playback || playback.entry !== entry || !playback.running) return;
-      if (prepared.current.get(habit.id) === item) {
+      if (item && interval && prepared.current.get(habit.id) === item) {
         item.status = 'unavailable';
         item.track = undefined;
         setAudioStatuses(previous => ({ ...previous, [habit.id]: 'unavailable' }));
       }
-      stopped();
+      if (interval) stopped();
       stopSpeech(habit.id);
     };
     audio.onplay = () => {
@@ -270,8 +289,16 @@ export function useIntervalSpeech(habits: Habit[], timers: Record<string, HabitT
     audio.onpause = () => { if (audio.paused) stopped(); };
     audio.onended = () => { if (audio.ended) stopped(); };
     audio.onerror = failed;
+    const goal = timerGoalSeconds(habit);
+    let reachedGoal = position >= goal;
     audio.ontimeupdate = () => {
-      if (playback.running && mediaPosition(playback) >= duration) stopped();
+      if (!playback.running) return;
+      const elapsed = mediaPosition(playback);
+      if (elapsed >= duration) stopped();
+      else if (!interval && !reachedGoal && elapsed >= goal) {
+        reachedGoal = true;
+        syncMediaPosition(playback);
+      }
     };
     setPlaybackSession(true);
     mediaOwner.current = playback;

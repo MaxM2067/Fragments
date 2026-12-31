@@ -61,6 +61,7 @@ export const useTasks = (today: string) => {
       const p = dueDate ? prev[id]?.[dueDate] || emptyOccurrence(task, dueDate) : getTaskOccurrence(task, prev, today);
       if (!p) return prev;
       const updated = change(task, p);
+      if (updated === p) return prev;
       updated.updatedOn = today;
       updated.completedOn = updated.completed ? p.completedOn || today : undefined;
       const entries = { ...prev[id], [p.dueDate]: updated };
@@ -88,8 +89,11 @@ export const useTasks = (today: string) => {
     },
     increment: (id: string, dueDate?: string) => mutate(id, dueDate, (task, p) => ({ ...changeTaskProgress(task, p, 1), timerStartedAt: undefined })),
     decrement: (id: string, dueDate?: string) => mutate(id, dueDate, (task, p) => ({ ...changeTaskProgress(task, p, -1), timerStartedAt: undefined })),
-    toggleTimer: (id: string, dueDate?: string) => mutate(id, dueDate, (task, p) => p.timerStartedAt
-      ? { ...taskProgressAtTime(task, p, Math.min(Math.floor((Date.now() - p.timerStartedAt) / 1000), TIMER_MAX_DURATION_SECONDS)), timerStartedAt: undefined }
-      : { ...p, timerStartedAt: Date.now() - p.elapsedTime * 1000 }),
+    setTimerRunning: (id: string, dueDate: string, running: boolean) => mutate(id, dueDate, (task, p) => {
+      if (running === !!p.timerStartedAt) return p;
+      if (!p.timerStartedAt) return { ...p, timerStartedAt: Date.now() - p.elapsedTime * 1000 };
+      const elapsed = Math.min(Math.floor((Date.now() - p.timerStartedAt) / 1000), TIMER_MAX_DURATION_SECONDS);
+      return { ...taskProgressAtTime(task, p, elapsed), timerStartedAt: undefined };
+    }),
   };
 };

@@ -766,12 +766,7 @@
 }
 .note-compact-card[hidden] { display: none; }
 .note-tile-collection > [data-note-expanded="true"] { grid-column: 1 / -1; }
-.note-compact-card .note-card-date { flex-wrap: wrap; margin-bottom: 0.25rem; }
-.note-tile-collection .note-card-preview .note-card-date {
-    flex-direction: column;
-    align-items: flex-start;
-    min-height: 2rem;
-}
+.note-compact-card .note-card-date { margin-bottom: 0.25rem; }
 .note-card-preview .note-editor-field {
     font-size: 0.875rem;
     line-height: 1.625;
@@ -789,5 +784,19 @@
     border-top: 1px solid var(--color-border);
     color: var(--color-primary-dark);
     margin-top: 0.25rem;
+}
+/* The preview action occupies only 16px, while its tap area extends
+   into the read-only preview (44px total). Full editors remain unobstructed. */
+.app-shell .note-card-preview .note-preview-toggle {
+    position: relative;
+    height: 16px;
+    min-height: 16px;
+    margin-top: 0;
+    line-height: 1;
+}
+.note-card-preview .note-preview-toggle::before {
+    content: '';
+    position: absolute;
+    inset: -28px 0 0;
 }
 .note-card-expanded .note-editor-field { overflow-wrap: anywhere; }

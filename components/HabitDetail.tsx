@@ -12,7 +12,7 @@ import {
 import { hasNoteContent, readNotes } from '../utils/notes';
 import { clearNoteSearchHighlights, findNoteMatches, getNoteSearchRanges, getNoteSearchText, setNoteSearchHighlights } from '../utils/noteSearch';
 import { bindChecklist } from '../utils/noteChecklist';
-import { isNoteDetailView, isNoteExpanded, type NoteDetailView } from '../utils/noteView';
+import { formatNoteDateLabel, isNoteDetailView, isNoteExpanded, type NoteDetailView } from '../utils/noteView';
 import { bindNoteToggles, normalizeNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
@@ -58,10 +58,11 @@ const NoteBlock: React.FC<{
     hidden?: boolean;
     view: NoteDetailView;
     expanded: boolean;
+    alwaysExpanded?: boolean;
     searchTerm: string;
     onToggleExpanded: () => void;
     placeholder?: string;
-}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, hidden = false, view, expanded, searchTerm, onToggleExpanded, placeholder = "Write your thoughts here..." }) => {
+}> = ({ date, content, label, onChange, onFocus, onBlur, onUndoChange, hidden = false, view, expanded, alwaysExpanded = false, searchTerm, onToggleExpanded, placeholder = "Write your thoughts here..." }) => {
     const { editorRef: blockRef, controller, sync, record, breakGroup } = useNoteUndo(onUndoChange);
 
     useEffect(() => {
@@ -106,13 +107,8 @@ const NoteBlock: React.FC<{
         <div hidden={hidden} data-note-expanded={expanded} className={compact
             ? `note-compact-card ${preview ? 'note-card-preview' : 'note-card-expanded'}`
             : 'mb-6 space-y-2'}>
-            <div className="note-card-date flex items-center justify-between gap-1 px-1">
-                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
-                    {label}
-                </div>
-                <div className="text-[9px] font-bold text-slate-500 tabular-nums">
-                    {date !== 'legacy' ? date : ''}
-                </div>
+            <div className="note-card-date px-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
+                {label}
             </div>
             <div
                 ref={blockRef}
@@ -138,7 +134,7 @@ const NoteBlock: React.FC<{
                 className="note-editor-field w-full min-h-[100px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
                 placeholder={placeholder}
             />
-            {compact && <button type="button" aria-expanded={expanded}
+            {compact && !alwaysExpanded && <button type="button" aria-expanded={expanded}
                 aria-label={`${expanded ? 'Show less' : 'Show more'}: ${label}`}
                 onClick={onToggleExpanded}
                 className="note-preview-toggle flex items-center justify-center gap-1 w-full text-xs font-semibold active:scale-95">
@@ -273,7 +269,7 @@ const HabitDetail: React.FC<Props> = ({
         // Close it explicitly before collapsing or opening another card.
         const active = document.activeElement;
         if (active instanceof HTMLElement && active.isContentEditable && notesRef.current?.contains(active)) active.blur();
-        setExpandedDate(isNoteExpanded(activeTab, date, expandedDate, editingDate) ? null : date);
+        setExpandedDate(isNoteExpanded(activeTab, date, expandedDate, editingDate, today) ? null : date);
     };
     const activeUndo = useRef<NoteUndoController | null>(null);
     const [canUndo, setCanUndo] = useState(false);
@@ -607,10 +603,11 @@ const HabitDetail: React.FC<Props> = ({
                                         hidden={searchActive && !matchingDates.has(today) && editingDate !== today}
                                         date={today}
                                         view={activeTab}
-                                        expanded={isNoteExpanded(activeTab, today, expandedDate, editingDate)}
+                                        expanded={isNoteExpanded(activeTab, today, expandedDate, editingDate, today)}
+                                        alwaysExpanded={activeTab === 'notes-preview'}
                                         searchTerm={searchActive ? searchTerm : ''}
                                         onToggleExpanded={() => toggleExpandedNote(today)}
-                                        label="Today's Notes"
+                                        label={formatNoteDateLabel(today, today, Intl.DateTimeFormat().resolvedOptions().locale || 'en-US')}
                                         content={allNotes[today] ?? habit.notesTemplate ?? ''}
                                         onChange={handleNoteChange}
                                         onFocus={controller => focusNote(controller, today)}
@@ -629,14 +626,10 @@ const HabitDetail: React.FC<Props> = ({
                                                 hidden={searchActive && !matchingDates.has(date) && editingDate !== date}
                                                 date={date}
                                                 view={activeTab}
-                                                expanded={isNoteExpanded(activeTab, date, expandedDate, editingDate)}
+                                                expanded={isNoteExpanded(activeTab, date, expandedDate, editingDate, today)}
                                                 searchTerm={searchActive ? searchTerm : ''}
                                                 onToggleExpanded={() => toggleExpandedNote(date)}
-                                                label={formatDateStringForDisplay(
-                                                    date,
-                                                    Intl.DateTimeFormat().resolvedOptions().locale || 'en-US',
-                                                    { weekday: 'long', month: 'short', day: 'numeric' }
-                                                )}
+                                                label={formatNoteDateLabel(date, today, Intl.DateTimeFormat().resolvedOptions().locale || 'en-US')}
                                                 content={allNotes[date] || ''}
                                                 onChange={handleNoteChange}
                                                 onFocus={controller => focusNote(controller, date)}
@@ -651,7 +644,7 @@ const HabitDetail: React.FC<Props> = ({
                                         <NoteBlock
                                             date="legacy"
                                             view={activeTab}
-                                            expanded={isNoteExpanded(activeTab, 'legacy', expandedDate, editingDate)}
+                                            expanded={isNoteExpanded(activeTab, 'legacy', expandedDate, editingDate, today)}
                                             searchTerm={searchActive ? searchTerm : ''}
                                             onToggleExpanded={() => toggleExpandedNote('legacy')}
                                             hidden={searchActive && !matchingDates.has('legacy') && editingDate !== 'legacy'}
