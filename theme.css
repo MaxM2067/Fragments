@@ -772,7 +772,7 @@
 .note-tile-collection > [data-note-expanded="true"] { grid-column: 1 / -1; }
 .note-compact-card .note-card-date { margin-bottom: 0.25rem; }
 .note-editor-field {
-    padding-inline: 0.25rem;
+    padding-inline: 0.5rem;
     overflow-wrap: anywhere;
 }
 .note-card-preview .note-editor-field {

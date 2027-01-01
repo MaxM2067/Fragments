@@ -107,7 +107,7 @@ const NoteBlock: React.FC<{
         <div hidden={hidden} data-note-expanded={expanded} className={compact
             ? `note-compact-card${preview ? ' note-card-preview' : ''}`
             : 'mb-6 space-y-2'}>
-            <div className="note-card-date px-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
+            <div className="note-card-date px-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
                 {label}
             </div>
             <div
@@ -585,7 +585,7 @@ const HabitDetail: React.FC<Props> = ({
                             data-note-search-active={searchActive || undefined}
                             className="note-editor-content"
                         >
-                            <div className="-mx-2.5 pt-4 sm:mx-0 sm:px-0.5">
+                            <div className="-mx-1.5 pt-4 sm:mx-0 sm:px-0.5">
                                 {searchActive && notesLoaded && (
                                     <div className="flex items-center justify-between gap-2 mb-2 px-1 text-sm text-slate-500">
                                         <span role="status">{matchingDates.size ? `${matchingDates.size} matching ${matchingDates.size === 1 ? 'note' : 'notes'}` : 'No matching notes'}</span>
