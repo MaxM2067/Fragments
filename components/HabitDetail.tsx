@@ -105,7 +105,7 @@ const NoteBlock: React.FC<{
 
     return (
         <div hidden={hidden} data-note-expanded={expanded} className={compact
-            ? `note-compact-card ${preview ? 'note-card-preview' : 'note-card-expanded'}`
+            ? `note-compact-card${preview ? ' note-card-preview' : ''}`
             : 'mb-6 space-y-2'}>
             <div className="note-card-date px-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
                 {label}
@@ -131,7 +131,7 @@ const NoteBlock: React.FC<{
                     onBlur();
                 }}
                 onFocus={() => onFocus(controller)}
-                className="note-editor-field w-full min-h-[100px] bg-card rounded-block px-3 py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
+                className="note-editor-field w-full min-h-[100px] bg-card rounded-block py-2 text-slate-700 leading-relaxed outline-none border border-slate-100 font-medium focus:border-emerald-100 transition-colors"
                 placeholder={placeholder}
             />
             {compact && !alwaysExpanded && <button type="button" aria-expanded={expanded}
@@ -585,7 +585,7 @@ const HabitDetail: React.FC<Props> = ({
                             data-note-search-active={searchActive || undefined}
                             className="note-editor-content"
                         >
-                            <div className="px-0.5 pt-4">
+                            <div className="-mx-2.5 pt-4 sm:mx-0 sm:px-0.5">
                                 {searchActive && notesLoaded && (
                                     <div className="flex items-center justify-between gap-2 mb-2 px-1 text-sm text-slate-500">
                                         <span role="status">{matchingDates.size ? `${matchingDates.size} matching ${matchingDates.size === 1 ? 'note' : 'notes'}` : 'No matching notes'}</span>

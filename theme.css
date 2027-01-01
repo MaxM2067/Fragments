@@ -321,13 +321,13 @@
 
 [contenteditable] ul {
     list-style-type: disc;
-    padding-left: 1.5rem;
+    padding-inline-start: 0.875em;
     margin-bottom: 1rem;
 }
 
 [contenteditable] ol {
     list-style-type: decimal;
-    padding-left: 1.5rem;
+    padding-inline-start: 1.25em;
     margin-bottom: 1rem;
 }
 
@@ -576,11 +576,11 @@
 
 [contenteditable] ul.note-checklist {
     list-style: none;
-    padding-left: 0;
+    padding-inline-start: 0;
 }
 
 .note-checklist > li {
-    --checklist-indent: 1.7em;
+    --checklist-indent: 1.35em;
     padding-inline-start: var(--checklist-indent);
 }
 
@@ -665,7 +665,7 @@
 
 /* Editable, collapsible journal sections. Only the triangle toggles visibility. */
 .note-toggle {
-    --note-toggle-indent: 1.5rem; /* Same text indent as bullets and numbers. */
+    --note-toggle-title-indent: 0.875em;
     margin-block: 0.125rem;
 }
 .note-toggle-heading {
@@ -673,7 +673,7 @@
        never become a new item in the narrow disclosure-button column. */
     position: relative;
     padding-block: 0;
-    padding-inline-start: var(--note-toggle-indent);
+    padding-inline-start: var(--note-toggle-title-indent);
     min-height: 1lh;
 }
 .note-toggle-trigger {
@@ -684,7 +684,7 @@
     line-height: inherit;
     font-size: inherit;
     inset-block-start: calc(0.5lh - 22px);
-    inset-inline-start: calc(var(--note-toggle-indent) - 44px);
+    inset-inline-start: calc(var(--note-toggle-title-indent) - 44px);
     z-index: 1;
     touch-action: manipulation;
     padding: 0;
@@ -697,7 +697,7 @@
 .note-toggle-trigger::after {
     position: absolute;
     inset-block-start: 17px;
-    inset-inline-end: 8px;
+    inset-inline-end: 3px;
     content: '';
     width: 0;
     height: 0;
@@ -719,7 +719,7 @@
     position: absolute;
 }
 .note-toggle-title { position: relative; }
-.note-toggle-body { margin-inline-start: var(--note-toggle-indent); min-height: 1.5em; overflow-wrap: anywhere; }
+.note-toggle-body { margin-inline-start: 0.5em; min-height: 1.5em; overflow-wrap: anywhere; }
 .note-toggle-body[hidden] { display: none; }
 
 /* Search results use the CSS Highlight API, leaving note HTML untouched. */
@@ -766,20 +766,22 @@
     background: var(--color-card);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-block);
-    padding: 0.5rem;
+    padding: 0.5rem 0.125rem;
 }
 .note-compact-card[hidden] { display: none; }
 .note-tile-collection > [data-note-expanded="true"] { grid-column: 1 / -1; }
 .note-compact-card .note-card-date { margin-bottom: 0.25rem; }
+.note-editor-field {
+    padding-inline: 0.25rem;
+    overflow-wrap: anywhere;
+}
 .note-card-preview .note-editor-field {
     font-size: 0.875rem;
     line-height: 1.625;
     min-height: 0;
     max-height: calc(8.125em + 1rem);
     overflow: hidden;
-    overflow-wrap: anywhere;
     border-color: transparent;
-    padding-inline: 0.25rem;
 }
 .note-tile-collection .note-card-preview .note-editor-field {
     height: calc(8.125em + 1rem);
@@ -803,8 +805,6 @@
     position: absolute;
     inset: -28px 0 0;
 }
-.note-card-expanded .note-editor-field { overflow-wrap: anywhere; }
-
 :is(:root, .theme-swatch)[data-theme="graphite"] {
     --color-workspace: #000;
     --color-card: #242424;
