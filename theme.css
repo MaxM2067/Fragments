@@ -825,6 +825,10 @@
     --color-primary: #85ccff;
 }
 
+:root[data-theme="graphite"] :is(.note-compact-card, .note-editor-field) {
+    background-color: var(--color-workspace);
+}
+
 .theme-option {
     display: flex;
     align-items: center;
