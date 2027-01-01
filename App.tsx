@@ -5,7 +5,7 @@ import { DEFAULT_CATEGORIES, TIMER_MAX_DURATION_SECONDS } from './constants';
 import { creditedTenths, revalueHabitHistory, updateHabitLog } from './utils/habitRewards';
 import HabitActions from './components/HabitActions';
 import HabitList from './components/HabitList';
-import Settings from './components/Settings';
+import Settings, { type Theme } from './components/Settings';
 import HabitForm from './components/HabitForm';
 import BottomNav from './components/BottomNav';
 import TimerPlayer from './components/TimerPlayer';
@@ -26,17 +26,20 @@ const HabitDetail = lazy(() => import('./components/HabitDetail'));
 type SelectedTimer = { kind: 'habit'; id: string } | { kind: 'task'; id: string; dueDate: string };
 
 const App: React.FC = () => {
-  const [darkTheme, setDarkTheme] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const [theme, setTheme] = useState<Theme>(() => {
+    const current = document.documentElement.dataset.theme;
+    return current === 'dark' || current === 'graphite' ? current : 'light';
+  });
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = darkTheme ? 'dark' : 'light';
+    root.dataset.theme = theme;
     const chromeColor = getComputedStyle(root).getPropertyValue('--color-workspace').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor);
-  }, [darkTheme]);
+  }, [theme]);
 
-  const changeTheme = (enabled: boolean) => {
-    setDarkTheme(enabled);
-    try { localStorage.setItem('fragments_theme', enabled ? 'dark' : 'light'); }
+  const changeTheme = (nextTheme: Theme) => {
+    setTheme(nextTheme);
+    try { localStorage.setItem('fragments_theme', nextTheme); }
     catch { /* The selection still applies for this session. */ }
   };
 
@@ -677,7 +680,7 @@ const App: React.FC = () => {
       case 'settings':
         return (
           <Settings
-            darkTheme={darkTheme} setDarkTheme={changeTheme}
+            theme={theme} setTheme={changeTheme}
             showFrequentHabits={showFrequentHabits}
             setShowFrequentHabits={setShowFrequentHabits}
             taskCategories={taskCategories}

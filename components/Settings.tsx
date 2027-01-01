@@ -7,6 +7,9 @@ import type { IntervalSpeechSettings } from '../utils/intervalVoices';
 import { getTimezoneLabel, getTimezoneOffset, getTimeInTimezone } from '../utils/dateUtils';
 import { applyBackup, buildBackup, parseBackup } from '../utils/backup';
 
+const themes = ['light', 'dark', 'graphite'] as const;
+export type Theme = typeof themes[number];
+
 interface Props {
   taskCategories: Category[];
   setTaskCategories: React.Dispatch<React.SetStateAction<Category[]>>;
@@ -14,8 +17,8 @@ interface Props {
   setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
   userTimezone: string;
   setUserTimezone: (tz: string) => void;
-  darkTheme: boolean;
-  setDarkTheme: (enabled: boolean) => void;
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
   showFrequentHabits: boolean;
   setShowFrequentHabits: (show: boolean) => void;
   userWeekStart: 'monday' | 'sunday';
@@ -26,7 +29,7 @@ interface Props {
   onIntervalVoicePreview: () => void;
 }
 
-const Settings: React.FC<Props> = ({ darkTheme, setDarkTheme, showFrequentHabits, setShowFrequentHabits, taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
+const Settings: React.FC<Props> = ({ theme, setTheme, showFrequentHabits, setShowFrequentHabits, taskCategories, setTaskCategories, categories, setCategories, userTimezone, setUserTimezone, userWeekStart, setUserWeekStart, intervalSpeech, setIntervalSpeech, intervalTimerRunning, onIntervalVoicePreview }) => {
   const [currentTime, setCurrentTime] = useState(() => getTimeInTimezone(userTimezone));
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -96,11 +99,15 @@ const Settings: React.FC<Props> = ({ darkTheme, setDarkTheme, showFrequentHabits
     <div className="settings-screen space-y-4 pb-6 text-cozy-text">
       <h2 className="text-xl font-semibold tracking-tight">Settings</h2>
 
-      <label className="surface-panel flex items-center justify-between gap-3 cursor-pointer">
-        <span className="text-sm font-semibold">Dark theme</span>
-        <input type="checkbox" role="switch" className="h-5 w-5 accent-emerald-700"
-          checked={darkTheme} onChange={event => setDarkTheme(event.target.checked)} />
-      </label>
+      <div className="surface-panel grid grid-cols-3 gap-1" role="group" aria-label="Theme">
+        {themes.map(option => (
+          <button key={option} type="button" aria-pressed={theme === option}
+            className="theme-option" onClick={() => setTheme(option)}>
+            <span aria-hidden="true" data-theme={option} className="theme-swatch" />
+            {option}
+          </button>
+        ))}
+      </div>
       <label className="surface-panel flex items-center justify-between gap-3 cursor-pointer">
         <span>
           <span className="block text-sm font-semibold">Show Frequently used tab in Habits</span>
