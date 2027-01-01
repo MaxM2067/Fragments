@@ -671,6 +671,8 @@
     /* Keep editable text in one full-width flow. A native line break must
        never become a new item in the narrow disclosure-button column. */
     position: relative;
+    --title-inset: max(0px, calc(22px - 0.5lh));
+    padding-block: var(--title-inset);
     padding-inline-start: var(--note-toggle-indent);
     min-height: 44px;
 }
@@ -680,7 +682,9 @@
     width: 44px;
     height: 44px;
     position: absolute;
-    inset-block-start: 0;
+    line-height: inherit;
+    font-size: inherit;
+    inset-block-start: calc(var(--title-inset) + 0.5lh - 22px);
     inset-inline-start: calc(var(--note-toggle-indent) - 44px);
     z-index: 1;
     touch-action: manipulation;
@@ -703,9 +707,8 @@
    when a long heading wraps to another line. */
 .note-toggle-title {
     min-width: 0;
-    min-height: 44px;
-    padding-block: 0.625rem;
-    padding-block: max(0px, calc((44px - 1lh) / 2));
+    min-height: 1lh;
+    line-height: inherit;
     overflow-wrap: anywhere;
 }
 .note-toggle-title[data-empty="true"]::before {

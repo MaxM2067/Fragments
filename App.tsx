@@ -646,6 +646,10 @@ const App: React.FC = () => {
         return !taskState.loaded ? <div role="status">Loading tasks…</div> : <TaskForm
           key={editingTaskId || 'new-task'} task={taskState.tasks.find(t => t.id === editingTaskId)}
           categories={taskCategories} today={today} weekStart={userWeekStart}
+          onDuplicate={copy => {
+            taskState.saveTask(copy);
+            setEditingTaskId(copy.id);
+          }}
           onSave={(task: Task) => { stopSpeech(task.id); taskState.saveTask(task); setEditingTaskId(null); setView('tasks'); }}
           onCancel={() => { setEditingTaskId(null); setView('tasks'); }}
           onDelete={id => {
@@ -693,8 +697,13 @@ const App: React.FC = () => {
       case 'add-habit':
         return (
           <HabitForm
+            key={editingHabitId || 'new-habit'}
             habits={habits}
             categories={categories}
+            onDuplicate={copy => {
+              setHabits(prev => [...prev, copy]);
+              setEditingHabitId(copy.id);
+            }}
             onSave={saveHabit}
             onCancel={() => { setEditingHabitId(null); setView('habits'); }}
             initialHabit={habits.find(h => h.id === editingHabitId)}

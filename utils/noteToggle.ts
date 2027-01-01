@@ -422,10 +422,9 @@ export function bindNoteToggles(editor: HTMLElement) {
         const title = toggle.querySelector<HTMLElement>(`:scope > .note-toggle-heading > ${titleSelector}`);
         if (!body || !title) return;
         const expanded = body.hidden;
-        const selection = window.getSelection();
-        if (!expanded && selection && (body.contains(selection.anchorNode) || body.contains(selection.focusNode))) {
-            if (document.activeElement === editor) placeCaret(title, true);
-            else selection.removeAllRanges();
+        // Move the editing caret before hiding content or notifying scroll listeners.
+        if (document.activeElement === editor || editor.contains(window.getSelection()?.focusNode ?? null)) {
+            placeCaret(title, true);
         }
         setExpanded(toggle, expanded);
         notify(editor);

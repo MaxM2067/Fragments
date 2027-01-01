@@ -6,9 +6,10 @@ import { weekdayOf } from '../utils/taskUtils';
 
 interface Props {
   task?: Task; categories: Category[]; today: string; weekStart: 'monday' | 'sunday';
+  onDuplicate: (task: Task) => void;
   onSave: (task: Task) => void; onCancel: () => void; onDelete: (id: string) => void;
 }
-const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave, onCancel, onDelete }) => {
+const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onDuplicate, onSave, onCancel, onDelete }) => {
   const [schedule, setSchedule] = useState<TaskSchedule>(task?.schedule || { startDate: today, repeat: 'none', weekdays: [weekdayOf(today)] });
   const [lastRepeat, setLastRepeat] = useState<TaskSchedule['repeat']>(task?.schedule.repeat !== 'none' ? task?.schedule.repeat || 'daily' : 'daily');
   const repeating = schedule.repeat !== 'none';
@@ -42,6 +43,7 @@ const TaskForm: React.FC<Props> = ({ task, categories, today, weekStart, onSave,
     </>}
   </section>;
   return <HabitForm taskMode scheduleFields={fields} habits={[]} categories={categories} initialHabit={task}
+    onDuplicate={habit => onDuplicate({ ...habit, id: `task-${habit.id}`, habitType: 'standard', isMain: false, schedule })}
     onCancel={onCancel} onDelete={onDelete} onSave={habit => onSave({ ...habit, id: task?.id || `task-${crypto.randomUUID()}`, habitType: 'standard', isMain: false, schedule })} />;
 }
 

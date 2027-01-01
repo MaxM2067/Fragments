@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Habit, Category, TimeOfDay, GoalFormat, StepType, HabitType } from '../types';
 import { ICONS } from '../constants';
 import IconPicker from './IconPicker';
-import { ChevronLeft, Check, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Trash2, Plus } from 'lucide-react';
+import { ChevronLeft, Check, Copy, Save, Star, Layers, Zap, DollarSign, Gem, Minus, FileText, Trash2, Plus } from 'lucide-react';
 import { bindChecklist } from '../utils/noteChecklist';
 import { bindNoteToggles, normalizeNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
@@ -18,6 +18,7 @@ interface Props {
   scheduleFields?: React.ReactNode;
   habits: Habit[];
   categories: Category[];
+  onDuplicate: (habit: Habit) => void;
   onSave: (habit: Habit) => void;
   onCancel: () => void;
   initialHabit?: Habit;
@@ -31,6 +32,7 @@ const HabitForm: React.FC<Props> = ({
   scheduleFields,
   habits,
   categories,
+  onDuplicate,
   onSave,
   onCancel,
   initialHabit,
@@ -141,6 +143,18 @@ const HabitForm: React.FC<Props> = ({
       dayCounterFragValue: Number(dayCounterFragValue),
       dayCounterFragEveryDays: Number(dayCounterFragEveryDays),
     };
+    if ((e.nativeEvent as SubmitEvent).submitter?.id === 'duplicate-item') {
+      onDuplicate({
+        ...initialHabit,
+        ...habitData,
+        id: crypto.randomUUID(),
+        name: `Copy ${habitData.name}`,
+        createdAt: Date.now(),
+        repetition: initialHabit?.repetition ?? habitData.repetition,
+        isMain: isMain && habits.filter(h => h.isMain).length < 2,
+      });
+      return;
+    }
     onSave(habitData);
   };
 
@@ -167,14 +181,14 @@ const HabitForm: React.FC<Props> = ({
   return (
     <div ref={notesRef} className="habit-form note-editor-content flex flex-col relative">
       {/* Sticky Header — Fixed at the very top of the scroll container */}
-      <div ref={headerRef} className="screen-header form-header sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
+      <div ref={headerRef} className="screen-header form-header flex-wrap sticky top-0 z-[60] -mx-3 -mt-2 mb-3 px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <button aria-label={taskMode ? "Back to tasks" : "Back to habits"} onClick={onCancel} type="button" className="w-11 h-11 bg-card rounded-full active:scale-95 transition-transform border border-[var(--color-border)] flex items-center justify-center">
             <ChevronLeft size={18} className="text-cozy-text" />
           </button>
           <h2 className="text-base font-semibold text-cozy-text tracking-tight">{isEditing ? (taskMode ? 'Edit Task' : 'Edit Habit') : (taskMode ? 'New Task' : 'New Habit')}</h2>
         </div>
-        <div className="form-header-actions flex items-center gap-2">
+        <div className="form-header-actions ml-auto flex items-center gap-2">
           {isEditing && onToggleSkip && (
             <button
               type="button"
@@ -187,6 +201,12 @@ const HabitForm: React.FC<Props> = ({
             >
               <Minus size={14} className={isSkipped ? 'text-white' : 'text-slate-300'} />
               <span className="form-skip-label">{isSkipped ? 'Skipped today' : 'Skip today'}</span>
+            </button>
+          )}
+          {isEditing && (
+            <button id="duplicate-item" type="submit" form="habit-form"
+              className="flex items-center gap-1.5 rounded-block border border-[var(--color-border)] bg-card px-2 py-2.5 text-sm font-semibold text-cozy-text active:scale-95">
+              <Copy size={16} /> Duplicate
             </button>
           )}
           <button
