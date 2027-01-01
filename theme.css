@@ -672,24 +672,22 @@
     /* Keep editable text in one full-width flow. A native line break must
        never become a new item in the narrow disclosure-button column. */
     position: relative;
-    --title-inset: max(0px, calc(22px - 0.5lh));
-    padding-block: var(--title-inset);
+    padding-block: 0;
     padding-inline-start: var(--note-toggle-indent);
-    min-height: 44px;
+    min-height: 1lh;
 }
 .note-toggle-trigger {
-    display: grid;
-    place-items: center end;
+    display: block;
     width: 44px;
     height: 44px;
     position: absolute;
     line-height: inherit;
     font-size: inherit;
-    inset-block-start: calc(var(--title-inset) + 0.5lh - 22px);
+    inset-block-start: calc(0.5lh - 22px);
     inset-inline-start: calc(var(--note-toggle-indent) - 44px);
     z-index: 1;
     touch-action: manipulation;
-    padding-inline-end: 8px;
+    padding: 0;
     color: var(--color-text-muted);
     cursor: pointer;
     border-radius: var(--radius-button);
@@ -697,6 +695,9 @@
 }
 .note-toggle-trigger::before { content: none; }
 .note-toggle-trigger::after {
+    position: absolute;
+    inset-block-start: 17px;
+    inset-inline-end: 8px;
     content: '';
     width: 0;
     height: 0;
@@ -704,8 +705,7 @@
     border-inline-start: 7px solid currentColor;
 }
 .note-toggle-trigger[aria-expanded="true"]::after { transform: rotate(90deg); }
-/* Center the first text line against the 44px disclosure target, even
-   when a long heading wraps to another line. */
+/* The disclosure target straddles the first line, including wrapped titles. */
 .note-toggle-title {
     min-width: 0;
     min-height: 1lh;
