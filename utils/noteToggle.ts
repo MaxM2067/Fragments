@@ -460,6 +460,19 @@ export function bindNoteToggles(editor: HTMLElement) {
                 notify(editor);
                 return;
             }
+            if (event.inputType === 'deleteContentBackward' && emptyLine(title)) {
+                const toggle = title.closest<HTMLElement>(toggleSelector)!;
+                const body = toggle.querySelector<HTMLElement>(`:scope > ${bodySelector}`);
+                if (body) {
+                    event.preventDefault();
+                    const line = blankLine();
+                    const content = emptyLine(body) ? [] : Array.from(body.childNodes);
+                    toggle.replaceWith(line, ...content);
+                    placeCaret(line);
+                    notify(editor);
+                    return;
+                }
+            }
             if (!title.contains(range.startContainer)) {
                 range = titleSelection.range;
                 selection.removeAllRanges();
@@ -522,12 +535,6 @@ export function bindNoteToggles(editor: HTMLElement) {
         if (!title || !body) return;
         if (range.collapsed && field === title && event.inputType === 'deleteContentBackward' && atEdge(title, range, true)) {
             event.preventDefault();
-            if (emptyLine(title) && emptyLine(body)) {
-                const line = blankLine();
-                toggle.replaceWith(line);
-                placeCaret(line);
-                notify(editor);
-            }
         } else if (range.collapsed && field === body && event.inputType === 'deleteContentBackward' && atEdge(body, range, true)) {
             event.preventDefault();
             placeCaret(title, true);
@@ -551,16 +558,21 @@ export function bindNoteToggles(editor: HTMLElement) {
         }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-        if (event.defaultPrevented || !event.cancelable || event.isComposing || event.key !== 'Enter') return;
+        if (event.defaultPrevented || !event.cancelable || event.isComposing) return;
+        const backspace = event.key === 'Backspace' && !event.ctrlKey && !event.metaKey && !event.altKey;
+        if (event.key !== 'Enter' && !backspace) return;
         if (event.target instanceof Element && event.target.closest(triggerSelector)) return;
         const selection = window.getSelection();
         if (!selection?.rangeCount) return;
         const range = selection.getRangeAt(0);
-        if (!titleRangeOf(range, editor)) return;
-        event.preventDefault();
+        const titleSelection = titleRangeOf(range, editor);
+        if (!titleSelection || (backspace && (!range.collapsed || !emptyLine(titleSelection.title)))) return;
         // Dispatch beforeinput so the same handler and Undo bookkeeping run
         // for hardware keys and software keyboards that emit keydown.
-        editor.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertParagraph' }));
+        const inputType = backspace ? 'deleteContentBackward' : 'insertParagraph';
+        if (!editor.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType }))) {
+            event.preventDefault();
+        }
     };
     const onInput = () => { normalizeNoteToggles(editor); };
     editor.addEventListener('input', onInput);

@@ -117,6 +117,47 @@ test('Backspace at the start of an otherwise empty heading removes its empty tog
     equal(editor.querySelector('.note-toggle'), null);
 });
 
+test('Backspace removes an emptied heading and restores its collapsed content as ordinary note content', () => {
+    editor.innerHTML = '<div>Before</div><div>After</div>';
+    select(editor, 1);
+    applyRichTextCommand('insertToggle');
+    const toggle = get('.note-toggle');
+    const title = get('.note-toggle-title');
+    const body = get('.note-toggle-body');
+    title.textContent = 'Heading';
+    body.innerHTML = '<div><b>Keep this text</b></div>';
+    get('.note-toggle-trigger').click();
+    equal(body.hidden, true);
+    select(title.firstChild!, 0, 7);
+    equal(beforeInput('deleteContentBackward'), false);
+    equal(title.textContent, '');
+    equal(editor.contains(toggle), true);
+
+    // The keyboard can report the caret before the body rather than in the title.
+    select(toggle, 1);
+    equal(editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true })), false);
+    equal(editor.contains(toggle), false);
+    equal(editor.innerHTML, '<div>Before</div><div><br></div><div><b>Keep this text</b></div><div>After</div>');
+    equal(selection.focusNode, editor.children[1]);
+});
+
+test('Backspace in an empty nested heading keeps the outer toggle and promotes only the inner body', () => {
+    editor.innerHTML = '';
+    select(editor, 0);
+    applyRichTextCommand('insertToggle');
+    const body = get('.note-toggle-body');
+    select(body.firstChild!, 0);
+    applyRichTextCommand('insertToggle');
+    const nested = body.querySelector<HTMLElement>('.note-toggle')!;
+    const content = nested.querySelector<HTMLElement>('.note-toggle-body')!;
+    content.innerHTML = '<div>Nested body</div>';
+    equal(beforeInput('deleteContentBackward'), false);
+    equal(body.querySelector('.note-toggle'), null);
+    equal(body.textContent, 'Nested body');
+    equal(body.contains(selection.focusNode), true);
+    equal(editor.querySelectorAll('.note-toggle').length, 1);
+});
+
 test('Enter in the middle of a formatted title splits only the title, preserving its body', () => {
     editor.innerHTML = '';
     select(editor, 0);
