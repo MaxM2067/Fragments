@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Habit, Category, DailyLog, DailyProgress } from '../types';
 import { getIconById, isImageIcon } from '../constants';
 import { ArrowLeft, Pencil, List, BarChart2, ChevronLeft, ChevronRight, Calendar, Gem, RotateCcw, Search, X, ListCollapse, LayoutGrid, ChevronDown, ChevronUp } from 'lucide-react';
@@ -16,6 +16,7 @@ import { formatNoteDateLabel, isNoteDetailView, isNoteExpanded, type NoteDetailV
 import { bindNoteToggles, normalizeNoteToggles } from '../utils/noteToggle';
 import { applyRichTextCommand, RichTextCommand } from '../utils/richTextCommands';
 import { useNoteKeyboard } from '../hooks/useNoteKeyboard';
+import { readNoteScrollPosition, useNoteScrollPosition } from '../hooks/useNoteScrollPosition';
 import NoteToolbar from './NoteToolbar';
 import { useNoteUndo, NoteUndoController } from '../hooks/useNoteUndo';
 import { getHabitIntervalDuration, formatTimerDuration } from '../utils/intervalTimer';
@@ -73,8 +74,8 @@ const NoteBlock: React.FC<{
         return () => { unbindToggle(); unbindChecklist(); };
     }, []);
 
-    // Keep contentEditable value in sync with state.
-    useEffect(() => {
+    // Fill the editor before the journal measures cards for scroll restoration.
+    useLayoutEffect(() => {
         if (blockRef.current && document.activeElement !== blockRef.current && blockRef.current.innerHTML !== content) {
             blockRef.current.innerHTML = content;
             normalizeNoteToggles(blockRef.current);
@@ -104,7 +105,7 @@ const NoteBlock: React.FC<{
     }, [view, preview, hidden, searchTerm, content]);
 
     return (
-        <div hidden={hidden} data-note-expanded={expanded} className={compact
+        <div hidden={hidden} data-note-date={date} data-note-expanded={expanded} className={compact
             ? `note-compact-card${preview ? ' note-card-preview' : ''}`
             : 'mb-6 space-y-2'}>
             <div className="note-card-date px-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
@@ -180,8 +181,11 @@ const HabitDetail: React.FC<Props> = ({
                 getStorageValue<boolean | string>(STORAGE_KEYS.showFullMonth),
             ]);
             if (isCancelled) return;
-            if (isNoteDetailView(savedTab)) {
-                setActiveTab(savedTab);
+            const initialView = isNoteDetailView(savedTab) ? savedTab : 'notes';
+            setActiveTab(initialView);
+            const position = readNoteScrollPosition(habit.id);
+            if (position?.view === initialView && position.expanded) {
+                setExpandedDate(position.date);
             }
             if (typeof savedFullMonth === 'boolean') {
                 setShowFullMonth(savedFullMonth);
@@ -194,7 +198,7 @@ const HabitDetail: React.FC<Props> = ({
         return () => {
             isCancelled = true;
         };
-    }, []);
+    }, [habit.id]);
 
     useEffect(() => {
         if (!prefsLoaded) return;
@@ -216,11 +220,18 @@ const HabitDetail: React.FC<Props> = ({
     // --- Notes Logic ---
     const [allNotes, setAllNotes] = useState<Record<string, string>>({});
     const [notesLoaded, setNotesLoaded] = useState(false);
+    const journalReady = prefsLoaded && notesLoaded;
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchTerm = searchQuery.trim();
     const searchActive = isNotesView && !!searchTerm;
+    const noteListRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }, []);
+    useNoteScrollPosition(habit.id, activeTab, journalReady && !searchOpen && !searchActive, noteListRef, headerRef);
 
     // Close the field, not the active search, on a tap or focus outside the header.
     useEffect(() => {
@@ -256,7 +267,7 @@ const HabitDetail: React.FC<Props> = ({
         }
         setNoteSearchHighlights(notesRef.current, searchTerm);
         return clearNoteSearchHighlights;
-    }, [searchActive, searchTerm, allNotes, notesLoaded, notesRef]);
+    }, [searchActive, searchTerm, allNotes, journalReady, notesRef]);
 
     const clearSearch = () => {
         setSearchQuery('');
@@ -286,11 +297,6 @@ const HabitDetail: React.FC<Props> = ({
         setEditingDate(null);
         handleBlur();
     };
-
-    // Scroll to top on mount
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, []);
 
     useEffect(() => {
         let isCancelled = false;
@@ -586,7 +592,7 @@ const HabitDetail: React.FC<Props> = ({
                             className="note-editor-content"
                         >
                             <div className="-mx-1.5 pt-4 sm:mx-0 sm:px-0.5">
-                                {searchActive && notesLoaded && (
+                                {searchActive && journalReady && (
                                     <div className="flex items-center justify-between gap-2 mb-2 px-1 text-sm text-slate-500">
                                         <span role="status">{matchingDates.size ? `${matchingDates.size} matching ${matchingDates.size === 1 ? 'note' : 'notes'}` : 'No matching notes'}</span>
                                         {!searchOpen && <button type="button" onClick={clearSearch} aria-label="Clear search"
@@ -595,7 +601,7 @@ const HabitDetail: React.FC<Props> = ({
                                         </button>}
                                     </div>
                                 )}
-                                {notesLoaded && <div className={activeTab === 'notes-grid' ? 'note-compact-collection note-tile-collection'
+                                {journalReady && <div ref={noteListRef} className={activeTab === 'notes-grid' ? 'note-compact-collection note-tile-collection'
                                     : isCompactView ? 'note-compact-collection' : 'space-y-2'}>
                                     {/* Today's Block */}
                                     <NoteBlock
